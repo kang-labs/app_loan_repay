@@ -187,6 +187,11 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding:10px 38px 0 2px;
   border-top:3px double var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 #vol{font:700 20px var(--num)}
+/* 설정·업데이트 (안드로이드 앱만) */
+#settingsBtn[hidden]{display:none}
+.ver{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+#upMsg,#udNote{margin-top:6px;min-height:1.6em}
+.dlg p.warn{color:var(--warn)}
 
 @media(max-width:760px){
   .app{height:auto;display:block}
@@ -221,6 +226,9 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
     <span id="status"></span>
     <div class="prefs">
       <button id="lang"></button>
+      <button id="settingsBtn" class="icon-btn" hidden>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
       <button id="theme" class="icon-btn">
         <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
         <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -293,6 +301,26 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
   </div>
 </div>
 
+<!-- 설정: 버전 정보·업데이트 확인 (안드로이드 앱만) -->
+<div id="settings" class="modal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <h3 id="stTitle" data-t="settings"></h3>
+    <p class="ver"><span data-t="version"></span><span id="verV"></span></p>
+    <p id="upMsg" aria-live="polite"></p>
+    <div class="dlg-btns"><button id="stClose" data-t="close"></button><button id="checkBtn" data-t="checkUpd"></button></div>
+  </div>
+</div>
+
+<!-- 새 버전 알림 -->
+<div id="update" class="modal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="udTitle" aria-describedby="udMsg">
+    <h3 id="udTitle" data-t="updTitle"></h3>
+    <p id="udMsg"></p>
+    <p id="udNote" aria-live="polite"></p>
+    <div class="dlg-btns"><button id="udLater" data-t="later"></button><button id="udOk" data-t="updOk"></button></div>
+  </div>
+</div>
+
 <!-- 달력 (날짜 칸 하나가 공유) -->
 <div id="cal" role="dialog" hidden>
   <div class="cal-head">
@@ -342,8 +370,12 @@ const TEXT = {
     today: '오늘', cal: '달력 열기', prevM: '이전 달', nextM: '다음 달',
     wk: ['일', '월', '화', '수', '목', '금', '토'], month: (y, m) => `${y}년 ${m}월`,
     clearAll: '모든 데이터 지우기', clearTitle: '모든 데이터를 지울까요?', cancel: '취소', clearOk: '모두 지우기',
-    clearMsg: '모든 연도의 소득·준비금·납부 기록과 설정, 백업 파일까지 이 PC에서 지워집니다. 되돌릴 수 없습니다.',
+    clearMsg: '모든 연도의 소득·준비금·납부 기록과 설정, 백업 파일까지 이 기기에서 지워집니다. 되돌릴 수 없습니다.',
     cleared: '모두 지움', clearFail: '지우기 실패',
+    settings: '설정', version: '버전', checkUpd: '업데이트 확인', close: '닫기',
+    checking: '확인 중…', latest: '최신 버전입니다', checkFail: '확인 실패. 인터넷 연결을 확인하세요',
+    updTitle: '새 버전이 있어요', updMsg: (a, b) => `v${a} → v${b}. 지금 업데이트할까요?`, later: '나중에', updOk: '업데이트',
+    downloading: '내려받는 중…', needPerm: '설정에서 이 앱의 "앱 설치 허용"을 켠 뒤 업데이트를 다시 누르세요', dlFail: '내려받기 실패. 다시 시도하세요',
     show: '금액 보기', hide: '금액 숨기기', dark: '다크 모드', light: '라이트 모드',
   },
   en: {
@@ -360,8 +392,12 @@ const TEXT = {
     wk: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
     month: (y, m) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`,
     clearAll: 'Delete all data', clearTitle: 'Delete all data?', cancel: 'Cancel', clearOk: 'Delete all',
-    clearMsg: 'Income, savings, payments and settings for every year, including backup files, will be deleted from this PC. This cannot be undone.',
+    clearMsg: 'Income, savings, payments and settings for every year, including backup files, will be deleted from this device. This cannot be undone.',
     cleared: 'All deleted', clearFail: 'Delete failed',
+    settings: 'Settings', version: 'Version', checkUpd: 'Check for updates', close: 'Close',
+    checking: 'Checking…', latest: "You're on the latest version", checkFail: "Couldn't check. Check your internet connection",
+    updTitle: 'Update available', updMsg: (a, b) => `v${a} → v${b}. Update now?`, later: 'Later', updOk: 'Update',
+    downloading: 'Downloading…', needPerm: 'Turn on "Install unknown apps" for this app in Settings, then tap Update again', dlFail: 'Download failed. Try again',
     show: 'Show amounts', hide: 'Hide amounts', dark: 'Dark mode', light: 'Light mode',
   },
 };
@@ -416,6 +452,10 @@ function applyLang() {
   $('status').textContent = statusKey && t(statusKey);
   $('chain').hidden = !data.showCalc;
   $('calcBtn').textContent = t(data.showCalc ? 'hideCalc' : 'showCalc');
+  $('settingsBtn').title = $('settingsBtn').ariaLabel = t('settings');
+  $('verV').textContent = appVer && `v${appVer}`;
+  $('udMsg').textContent = t('updMsg')(appVer, newVer);
+  setNote('upMsg', upKey); setNote('udNote', udKey);
   $('calcBtn').setAttribute('aria-expanded', String(!!data.showCalc));
   byKey.bal.placeholder = t('balPh');
   $('d1').ariaLabel = $('d2').ariaLabel = t('due');
@@ -697,6 +737,62 @@ $('cfOk').addEventListener('click', async () => {
   applyLang();
 });
 
+// 앱 업데이트 (안드로이드 앱만): 공개 저장소 main 의 package.json 버전과 비교. APK 는 네이티브(ApkUpdaterPlugin)가 받아 설치 화면을 연다
+const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+const VERSION_URL = 'https://raw.githubusercontent.com/kang-labs/app_loan_repay/main/package.json';
+const native = (m, o = {}) => Capacitor.nativePromise('ApkUpdater', m, o);
+let appVer = '', newVer = '', upKey = '', udKey = '';
+// 1.10.0 > 1.9.2 처럼 자리별 숫자 비교
+function isNewer(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+}
+// 안내 줄: 키를 기억해 언어를 바꿔도 다시 그림. 실패 안내는 주황
+function setNote(id, k) {
+  if (id === 'upMsg') upKey = k; else udKey = k;
+  $(id).textContent = k && t(k);
+  $(id).className = ['checkFail', 'needPerm', 'dlFail'].includes(k) ? 'warn' : '';
+}
+function showModal(id, open) {
+  $(id).hidden = !open;
+  if (open) $(id).querySelector('.dlg-btns button:last-child').focus();
+}
+async function checkUpdate(manual) {
+  if (manual) setNote('upMsg', 'checking');
+  try {
+    const r = await fetch(VERSION_URL, { cache: 'no-store' });
+    if (!r.ok) throw 0;
+    const { version } = await r.json();
+    if (isNewer(version, appVer)) {
+      newVer = version;
+      setNote('upMsg', ''); setNote('udNote', '');
+      showModal('settings', false); showModal('update', true);
+      applyLang();
+    } else if (manual) setNote('upMsg', 'latest');
+  } catch { if (manual) setNote('upMsg', 'checkFail'); }
+}
+$('settingsBtn').addEventListener('click', () => { setNote('upMsg', ''); showModal('settings', true); });
+$('stClose').addEventListener('click', () => showModal('settings', false));
+$('checkBtn').addEventListener('click', () => checkUpdate(true));
+$('udLater').addEventListener('click', () => showModal('update', false));
+$('udOk').addEventListener('click', async () => {
+  $('udOk').disabled = true;
+  setNote('udNote', 'downloading');
+  try {
+    await native('install', { version: newVer });
+    showModal('update', false);
+  } catch (e) {
+    setNote('udNote', e?.code === 'permission' || e?.message === 'permission' ? 'needPerm' : 'dlFail');
+  }
+  $('udOk').disabled = false;
+});
+// 바깥 누르기·Esc 로 닫기
+for (const id of ['settings', 'update']) {
+  $(id).addEventListener('click', e => { if (e.target === $(id)) showModal(id, false); });
+  $(id).addEventListener('keydown', e => { if (e.key === 'Escape') showModal(id, false); });
+}
+
 $('newYear').addEventListener('click', () => {
   const ny = String(Math.max(...Object.keys(data.years).map(Number)) + 1);
   const cur = data.years[year];
@@ -714,6 +810,12 @@ $('newYear').addEventListener('click', () => {
   if (!data.years[y]) data.years[y] = { ...DEFAULT };
   show(y);
   applyLang();
+  if (NATIVE) { // 켤 때마다 새 버전 확인
+    try { appVer = (await native('getVersion')).version; } catch {}
+    $('settingsBtn').hidden = !appVer;
+    applyLang();
+    if (appVer) checkUpdate(false);
+  }
 })();
 </script>
 </body>
