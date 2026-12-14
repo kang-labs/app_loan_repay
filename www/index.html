@@ -152,9 +152,10 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 .dep>input[inputmode]{grid-row:2;grid-column:1/4}
 .dep>.del{grid-row:1/3;grid-column:4;justify-self:end}
 .row>span{font-size:13px;color:var(--mute)}
-.row input[inputmode]{width:100%;height:36px;padding:0 6px;border:0;border-radius:4px;background:transparent;
+.row input[inputmode]{width:100%;height:36px;padding:0 6px;border:0;border-bottom:1px solid var(--mute);border-radius:0;background:transparent;
   font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.row input[inputmode]:focus{outline:0;background:var(--hover);box-shadow:inset 0 -2px 0 var(--accent)}
+.row input[inputmode]::placeholder{font-size:13px;font-weight:400;color:var(--mute)}
+.row input[inputmode]:focus{outline:0;border-bottom:2px solid var(--accent)}
 .del{width:36px;height:36px}
 .del svg{width:12px;height:12px}
 .add{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:10px;padding:0 16px;border:1px dashed var(--mute);border-radius:999px;
@@ -457,7 +458,7 @@ function show(y) {
 const esc = s => String(s ?? '').replace(/[&"<>]/g, c => `&#${c.charCodeAt(0)};`);
 const DATE_LBL = { date: '납부일', from: '가입일', to: '만기일' };
 const dateF = (v, r) => `<span class="datef"><input class="date" data-r="${r}" autocomplete="off" value="${esc(v)}" placeholder="${DATE_LBL[r]}" aria-label="${DATE_LBL[r]}"><button class="icon-btn cal-btn"></button></span>`;
-const amtF = v => `<input inputmode="numeric" autocomplete="off" value="${esc(v)}" aria-label="금액">`;
+const amtF = v => `<input inputmode="numeric" autocomplete="off" value="${esc(v)}" placeholder="금액" aria-label="금액">`;
 const delB = '<button class="icon-btn del" title="삭제" aria-label="삭제"></button>';
 function renderPays(list) {
   $('pays').innerHTML = list.map(p => `<div class="row pay"><span></span>${dateF(p.date, 'date')}${amtF(p.amt)}${delB}</div>`).join('');
