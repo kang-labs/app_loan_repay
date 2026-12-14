@@ -4,550 +4,400 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>학자금 의무상환액</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>
-// 저장값 로드 전 깜빡임 방지: 우선 Windows 설정을 따름
+// 저장값 로드 전 깜빡임 방지: 우선 기기 설정을 따름
 document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 </script>
 <style>
-/* 종이 장부 톤 (라이트) */
+/* 라이트: 무채색 바탕 + 결과 카드만 진한 남색 */
 :root{
-  --paper:#f4f1eb; --sheet:#fbfaf7; --surface:#fff; --hover:#f3f0ea; --chip:#e6e0d5;
-  --ink:#1c1b19; --mute:#716b62; --faint:#a39d93; --line:#e3ddd2; --edge:#d4cdc0; --track:#e9e4da;
-  --accent:#27415e; --ok:#2e7443; --warn:#b4531d; --tint-ok:#e8f3ec; --tint-warn:#fbeee5;
-  --sans:"Pretendard","Pretendard Variable","Malgun Gothic","Segoe UI",system-ui,sans-serif;
-  --num:"Pretendard","Pretendard Variable","Segoe UI Variable Display","Segoe UI","Malgun Gothic",sans-serif;
+  --bg:#f5f5f4; --card:#fff; --hover:#f0efed; --line:#e7e5e4;
+  --ink:#1c1917; --mute:#6b6560; --accent:#1f3550; --ok:#2e7443; --warn:#b4531d;
+  --hero:#1f3550; --hero-ink:#fff; --hero-mute:#b9c6d6; --hero-warn:#ffb48a; --hero-ok:#8fdca8;
+  --hero-track:#3d5878; --hero-fill:#9cc3ff;
+  --sans:"Pretendard","Pretendard Variable","Malgun Gothic",system-ui,sans-serif;
+  --safe-top:var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom:var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   color-scheme:light;
 }
-/* 다크 */
 :root[data-theme="dark"]{
-  --paper:#171c24; --sheet:#12161d; --surface:#1d232d; --hover:#1f2630; --chip:#2c3442;
-  --ink:#e7e9ee; --mute:#9aa3b2; --faint:#6b7485; --line:#272e3a; --edge:#353e4d; --track:#252c37;
-  --accent:#8fa8ff; --ok:#4cc27a; --warn:#f08a4b; --tint-ok:rgba(76,194,122,.12); --tint-warn:rgba(240,138,75,.12);
+  --bg:#121416; --card:#1c1f23; --hover:#262a2f; --line:#2c3036;
+  --ink:#e8e6e3; --mute:#a3a09b; --accent:#9cc3ff; --ok:#5fc98a; --warn:#f29a62;
+  --hero:#223a58;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--sheet);color:var(--ink);font:14px/1.5 var(--sans);
-  -webkit-font-smoothing:antialiased;word-break:keep-all}
-.app{height:100vh;display:grid;grid-template-columns:296px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-select,button{font:inherit;color:var(--ink);cursor:pointer}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;word-break:keep-all}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.app{max-width:520px;margin:0 auto;padding-bottom:calc(24px + var(--safe-bottom))}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-/* 상단 바 */
-.bar-top{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:18px 28px 16px;
-  background:var(--paper);border-bottom:1px solid var(--line)}
-.bar-top h1{margin:0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
-#status{margin-left:auto;font-size:12px;color:var(--mute)}
+/* 맨 위: 연도 + 상태 + 눈·설정 */
+.top{display:flex;align-items:center;gap:2px;padding:calc(10px + var(--safe-top)) 8px 8px 16px}
+.yearwrap{position:relative;margin-right:auto}
+#yearBtn{display:grid;min-height:44px;margin-left:-8px;padding:4px 8px;border:0;border-radius:10px;background:none;text-align:left}
+#yearBtn:hover{background:var(--hover)}
+#yearMain{display:flex;align-items:center;gap:6px;font-size:17px;font-weight:700}
+#yearMain svg{width:10px;height:6px;stroke-width:1.6;color:var(--mute);transition:transform .15s}
+#yearBtn[aria-expanded="true"] #yearMain svg{transform:rotate(180deg)}
+#yearSub{font-size:12px;color:var(--mute)}
+#yearPop{position:absolute;top:calc(100% + 4px);left:-8px;z-index:10;min-width:176px;padding:4px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+#yearPop[hidden]{display:none}
+#yearList{max-height:240px;overflow:auto;margin:0;padding:0;list-style:none}
+#yearPop button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 12px;
+  border:0;border-radius:8px;background:none;font-weight:600;text-align:left}
+#yearPop button:hover,#yearPop button:focus-visible{outline:0;background:var(--hover)}
+#yearList [aria-selected="true"]{color:var(--accent)}
+#newYear{justify-content:flex-start!important;border-top:1px solid var(--line)!important;border-radius:0 0 8px 8px!important;color:var(--mute)}
+#status{font-size:12px;color:var(--mute);padding:0 4px}
 #status.warn{color:var(--warn)}
-
-/* 연도 그룹: [2026 ▾ | + 새 연도] */
-.yearwrap{position:relative}
-.yeargrp{display:inline-flex;height:34px;border:1px solid var(--edge);border-radius:999px;background:var(--surface);overflow:hidden;transition:border-color .15s,box-shadow .15s}
-.yeargrp:hover{border-color:var(--faint)}
-.yeargrp:has(:focus-visible){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.yeargrp button{height:100%;border:0;background:transparent;transition:background .15s,color .15s}
-.yeargrp button:focus-visible{outline:0;background:var(--hover)}
-#yearBtn{display:inline-flex;align-items:center;gap:8px;padding:0 12px 0 16px;font-weight:700;font-variant-numeric:tabular-nums}
-#yearBtn svg{width:10px;height:6px;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:var(--mute);stroke-width:1.4;transition:transform .15s}
-#yearBtn[aria-expanded="true"] svg{transform:rotate(180deg)}
-#newYear{padding:0 16px 0 12px;border-left:1px solid var(--line);color:var(--mute);font-weight:600}
-#newYear::before{content:"+";margin-right:5px;font-weight:400}
-.yeargrp button:hover{background:var(--hover);color:var(--ink)}
-/* 연도 목록 (기본 드롭다운 대신) */
-#yearList{position:absolute;top:calc(100% + 6px);left:0;z-index:10;min-width:112px;max-height:240px;overflow:auto;margin:0;padding:4px;
-  list-style:none;background:var(--surface);border:1px solid var(--edge);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
-#yearList[hidden]{display:none}
-#yearList button{display:flex;align-items:center;justify-content:space-between;width:100%;height:32px;padding:0 12px;border:0;border-radius:8px;
-  background:none;font-weight:600;font-variant-numeric:tabular-nums;text-align:left}
-#yearList button:hover,#yearList button:focus-visible{outline:0;background:var(--hover)}
-#yearList button[aria-selected="true"]{color:var(--accent)}
-#yearList button[aria-selected="true"]::after{content:"✓";font-size:12px}
-
-/* 보기 설정: 언어 KO|EN, 모드 아이콘 */
-.prefs{display:flex;align-items:center;gap:6px}
-#lang{height:26px;padding:0 2px;border:0;background:none;font-size:0;color:transparent}
-#lang::before,#lang::after{display:inline-block;width:28px;border-radius:999px;font:600 11px/24px var(--sans);color:var(--mute);transition:background .15s,color .15s}
-#lang::before{content:"KO"}#lang::after{content:"EN"}
-:root[lang="ko"] #lang::before,:root[lang="en"] #lang::after{background:var(--chip);color:var(--ink)}
-#lang:hover::before,#lang:hover::after{color:var(--ink)}
-.icon-btn{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:999px;background:none;color:var(--mute);transition:background .15s,color .15s}
+#retry{min-height:44px;padding:0 4px;border:0;background:none;font-size:12px;font-weight:600;text-decoration:underline}
+#retry[hidden]{display:none}
+.icon-btn{display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:999px;background:none;color:var(--mute)}
 .icon-btn:hover{background:var(--hover);color:var(--ink)}
-.icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-/* 모드 버튼: 지금 모드의 반대 아이콘 */
-:root[data-theme="light"] #theme .sun,:root[data-theme="dark"] #theme .moon{display:none}
 /* 눈 버튼: 가림 상태면 '보기' 아이콘 */
 body.masked #eye .eye-off,body:not(.masked) #eye .eye-on{display:none}
 
-/* 왼쪽 열: 소득·기준 */
-aside{background:var(--paper);border-right:1px solid var(--line);overflow:auto;padding:24px 28px 28px}
-h2{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--ink)}
-aside h2{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
-.field{display:block;padding:10px 0 2px}
-.field span{display:block;font-size:12px;color:var(--mute)}
-/* 새 연도에 가져온 작년 금액: 고칠 때까지 '작년 금액' 표시 + 주황 밑줄 */
-.field>span{display:flex;align-items:center;gap:6px}
-.carry{display:none;padding:0 6px;border:1px solid var(--warn);border-radius:999px;background:var(--surface);font:600 11px/16px var(--sans);font-style:normal;color:var(--warn)}
-.field.carried .carry{display:inline-block}
-.field.carried input{border-bottom-color:var(--warn)}
-.rule{height:18px}
-aside input{width:100%;padding:4px 0 6px;border:0;border-bottom:1px solid var(--mute);border-radius:0;background:transparent;
-  font:600 18px/1.3 var(--num);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;transition:border-color .15s}
-aside input:hover{border-color:var(--ink)}
-aside input::placeholder{font-size:13px;font-weight:400;color:var(--mute)}
-aside input:focus{outline:0;border-bottom:2px solid var(--accent);padding-bottom:5px}
+/* 결과 카드 */
+.hero{margin:4px 16px 12px;padding:18px 18px 6px;border-radius:18px;background:var(--hero);color:var(--hero-ink)}
+.hero :focus-visible{outline-color:var(--hero-ink)}
+.hero .lbl{font-size:12px;color:var(--hero-mute)}
+.big{margin:2px 0 12px;font-size:36px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.unit{margin-left:4px;font-size:15px;font-weight:500;color:var(--hero-mute);letter-spacing:0}
+.hero .cap{margin:-6px 0 10px;color:var(--hero-mute)}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;padding:2px 0;font-size:13px;color:var(--hero-mute)}
+.hrow .mid{font-size:16px;font-weight:700;color:var(--hero-ink)}
+#remaining.warn{color:var(--hero-warn)}#remaining.ok{color:var(--hero-ok)}
+.bar{height:6px;margin-top:10px;background:var(--hero-track);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--hero-fill);border-radius:3px;transition:width .2s ease-out}
+.bar i.ok{background:var(--hero-ok)}
+#calcBtn{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;font-size:12px;font-weight:600;color:var(--hero-mute)}
+#calcBtn svg{width:10px;height:6px;transition:transform .15s}
+#calcBtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+#chain{margin:-6px 0 12px;font-size:12px;line-height:1.8;color:var(--hero-mute)}
+#chain b{font-weight:600;color:var(--hero-ink)}
+/* 빈 화면: 아직 아무것도 안 적었으면 결과 대신 안내 + 급여 입력 버튼 */
+.hero:not(.empty) #empty,.hero.empty>:not(#empty){display:none}
+#empty{padding-bottom:14px}
+#empty p{margin:0 0 12px;font-size:15px}
+#emptyGo{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--hero-ink);color:var(--hero);font-weight:700}
 /* 급여 가리기: 입력은 ●, 급여를 알 수 있는 계산 금액은 흐림 */
 body.masked .secret{-webkit-text-security:disc;letter-spacing:.1em}
 body.masked .secret-v{filter:blur(6px);user-select:none}
 
-/* 오른쪽: 결과 + 장부 */
-main{display:flex;flex-direction:column;min-height:0}
-.hero{flex:none;padding:26px 36px 22px;display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:0 32px;align-items:end}
-.lbl{font-size:12px;color:var(--mute)}
-.big{font:700 52px/1 var(--num);letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:8px}
-.unit{font:500 18px var(--sans);color:var(--mute);letter-spacing:0;margin-left:4px}
-.side{display:grid;gap:6px}
-.side>div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 12px;border-radius:8px}
-.side>div:has(.warn){background:var(--tint-warn)}
-.side>div:has(.ok){background:var(--tint-ok)}
-.mid{font:700 22px/1.1 var(--num);font-variant-numeric:tabular-nums}
-#remaining.warn{color:var(--warn)}#remaining.ok{color:var(--ok)}
-.bar{grid-column:1/-1;height:6px;margin-top:20px;background:var(--track);border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .2s ease-out}
-.bar i.ok{background:var(--ok)}
-/* 빈 상태(진행 0%): 점선 자리표시 */
-.bar:has(#prog[style*="width: 0%"]){height:2px;margin-top:22px;border-radius:0;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 11px)}
-/* 계산 과정: 원할 때만 펼침 */
-.calc{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-#calcBtn{padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--mute)}
-#calcBtn:hover{color:var(--ink)}
-#calcBtn::after{content:"▾";margin-left:4px;display:inline-block;transition:transform .15s}
-#calcBtn[aria-expanded="true"]::after{transform:rotate(180deg)}
-#chain b{color:var(--ink);font-weight:600;display:inline-block}
-.ledger{flex:1;min-height:0;overflow:auto;margin:0 36px;padding:20px 0 24px;border-top:1px solid var(--ink)}
-.ledger h2{margin-bottom:6px}
-.ledger-body{max-width:520px}
-.ledger h2+.ledger-body+h2{margin-top:22px}
-/* 원금 한도 적용 안내 */
-.cap{margin-top:6px;font-size:12px;color:var(--mute)}
-/* 납부 일정: 다음 해 1차(절반)·2차(나머지) */
-.sched{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.inst{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.inst-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
-.inst .amt{display:block;margin-top:4px;font:700 18px var(--num);font-variant-numeric:tabular-nums}
-.inst .st{display:block;margin-top:2px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-.inst .st.ok{color:var(--ok)}.inst .st.warn{color:var(--warn)}
+/* 카드 */
+.card{margin:0 16px 12px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+h2{margin:0 0 4px;font-size:14px;font-weight:700}
+.cap{margin:4px 0 0;font-size:12px;color:var(--mute)}
+
+/* 납부 일정: 1차(절반), 2차(나머지) */
+.inst{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0}
+.inst+.inst{border-top:1px solid var(--line)}
+.inst-l b{font-weight:700}
+.sub{margin-left:6px;font-size:12px;color:var(--mute)}
+.inst-r{text-align:right}
+.inst .amt{display:block;font-size:16px;font-weight:700}
+.st{font-size:12px;color:var(--mute)}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}
+
+/* 소득 */
+.field{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px}
+.field>span{display:flex;align-items:center;gap:6px;flex:none;font-size:13px;color:var(--mute)}
+.field input{flex:0 0 58%;width:0;min-width:0;padding:8px 0 6px;border:0;border-bottom:1px solid var(--mute);border-radius:0;background:transparent;
+  font-size:17px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.field input::placeholder{font-size:13px;font-weight:400;color:var(--mute)}
+.field input:focus{outline:0;border-bottom:2px solid var(--accent);padding-bottom:5px}
+.field input[readonly]{border-bottom-style:dashed}
+.gap{height:8px}
+/* 새 연도에 가져온 작년 금액: 고칠 때까지 '작년 금액' 표시 + 주황 밑줄 */
+.carry{display:none;padding:0 6px;border:1px solid var(--warn);border-radius:999px;font:600 11px/16px var(--sans);font-style:normal;color:var(--warn)}
+.field.carried .carry{display:inline-block}
+.field.carried input{border-bottom-color:var(--warn)}
+
 /* 날짜 칸: 직접 적기(칸을 벗어나면 YYYY-MM-DD로 정리) + 달력 버튼 */
-.datef{display:inline-flex;align-items:center;gap:2px}
-input.date{width:96px;height:28px;padding:0 6px;border:0;border-radius:4px;background:transparent;font:500 13px var(--num);color:var(--ink);font-variant-numeric:tabular-nums}
+.datef{display:flex;align-items:center}
+input.date{width:100px;height:32px;padding:0 4px;border:0;border-radius:4px;background:transparent;font-size:13px;font-variant-numeric:tabular-nums}
 input.date::placeholder{color:var(--mute)}
-input.date:hover{background:var(--hover)}
-input.date:focus{outline:0;background:var(--surface);box-shadow:inset 0 -2px 0 var(--accent)}
+input.date:focus{outline:0;background:var(--hover);box-shadow:inset 0 -2px 0 var(--accent)}
 input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
-.cal-btn.icon-btn{width:24px;height:24px}
+.cal-btn{width:36px;height:36px}
 .cal-btn svg{width:14px;height:14px}
+.inst .datef{margin-left:-4px}
 /* 달력 */
-#cal{position:fixed;z-index:20;width:256px;padding:10px;background:var(--surface);border:1px solid var(--edge);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+#cal{position:fixed;z-index:20;width:256px;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 #cal[hidden]{display:none}
-.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:700;font-variant-numeric:tabular-nums}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:700}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .cal-grid .wk{padding:4px 0;font-size:11px;color:var(--mute);text-align:center}
-.cal-grid button{height:30px;padding:0;border:0;border-radius:8px;background:none;font:500 13px var(--num);color:var(--ink);font-variant-numeric:tabular-nums}
+.cal-grid button{height:32px;padding:0;border:0;border-radius:8px;background:none;font-size:13px;font-variant-numeric:tabular-nums}
 .cal-grid button.out{color:var(--mute)}
 .cal-grid button:hover{background:var(--hover)}
 .cal-grid button.today{box-shadow:inset 0 0 0 1px var(--accent)}
-.cal-grid button[aria-selected="true"]{background:var(--accent);color:var(--surface)}
-.cal-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cal-grid button[aria-selected="true"]{background:var(--accent);color:var(--card)}
+.cal-grid button:focus-visible{outline-offset:-2px}
 .cal-foot{display:flex;justify-content:flex-end;margin-top:6px}
-#calToday{height:26px;padding:0 10px;border:0;border-radius:999px;background:none;font-size:12px;font-weight:600;color:var(--accent)}
-#calToday:hover{background:var(--hover)}
-/* 목록 줄 공통: 납부 기록(1차, 2차 …) · 준비금 */
-.row{display:grid;align-items:center;gap:10px;height:40px;border-bottom:1px solid var(--line);transition:background .12s}
-.row:hover{background:var(--hover)}
-.pay{grid-template-columns:40px 124px minmax(0,1fr) 28px}
-.dep{grid-template-columns:124px 12px 124px minmax(0,1fr) 28px}
-.row>span{color:var(--mute);font-size:13px;padding-left:2px}
-.row input[inputmode]{width:100%;height:30px;padding:0 6px;border:0;border-radius:4px;background:transparent;
-  font:600 15px var(--num);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
-.row input[inputmode]:focus{outline:0;background:var(--surface);box-shadow:inset 0 -2px 0 var(--accent)}
-.row .del svg{width:12px;height:12px}
-.add{margin-top:12px;height:32px;padding:0 14px;border:1px dashed var(--edge);border-radius:999px;background:none;color:var(--mute);font-weight:600;transition:background .15s,color .15s,border-color .15s}
-.add::before{content:"+";margin-right:6px;font-weight:400}
-.add:hover{border-color:var(--faint);color:var(--ink);background:var(--hover)}
-/* 빈 화면: 아직 아무것도 안 적었으면 결과 대신 안내 + 급여 입력 버튼 */
-#emptyGo::before{content:none}
-.hero:not(.empty) #empty,.hero.empty>:not(#empty){display:none}
-#empty{grid-column:1/-1}
-#empty p{margin:0;font-size:15px;color:var(--mute)}
-/* 저장 실패 → 다시 시도 */
-#retry{padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink);text-decoration:underline}
-#retry[hidden]{display:none}
-#depSum{margin-top:10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-#depSum.ok{color:var(--ok)}#depSum.warn{color:var(--warn)}
-/* 모든 데이터 지우기 + 확인 창 */
-#clearAll{margin-top:36px;padding:4px 0;border:0;background:none;font-size:12px;color:var(--mute)}
-#clearAll:hover{color:var(--warn);text-decoration:underline}
+#calToday{min-height:36px;padding:0 12px;border:0;border-radius:999px;background:none;font-size:12px;font-weight:600;color:var(--accent)}
+
+/* 목록 줄: 납부 기록(1차, 2차 …), 준비금 */
+.row{display:grid;align-items:center;gap:6px;min-height:48px;border-bottom:1px solid var(--line)}
+.pay{grid-template-columns:36px auto minmax(0,1fr) 36px}
+.dep{grid-template-columns:auto 12px auto minmax(0,1fr);padding:4px 0}
+.dep>input[inputmode]{grid-row:2;grid-column:1/4}
+.dep>.del{grid-row:1/3;grid-column:4;justify-self:end}
+.row>span{font-size:13px;color:var(--mute)}
+.row input[inputmode]{width:100%;height:36px;padding:0 6px;border:0;border-radius:4px;background:transparent;
+  font-size:15px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.row input[inputmode]:focus{outline:0;background:var(--hover);box-shadow:inset 0 -2px 0 var(--accent)}
+.del{width:36px;height:36px}
+.del svg{width:12px;height:12px}
+.add{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:10px;padding:0 16px;border:1px dashed var(--mute);border-radius:999px;
+  background:none;color:var(--mute);font-weight:600}
+.add:hover{color:var(--ink);background:var(--hover)}
+.add svg{width:14px;height:14px}
+#depSum{margin-top:10px;font-size:12px;color:var(--mute)}
+#depState{display:block;font-size:13px;font-weight:700}
+#depState.ok{color:var(--ok)}#depState.warn{color:var(--warn)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:2px solid var(--ink);font-weight:700}
+#vol{font-size:18px}
+
+/* 창: 설정, 지우기 확인, 업데이트 */
 .modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.4)}
 .modal[hidden]{display:none}
-.dlg{width:min(380px,calc(100vw - 32px));padding:20px 22px 18px;background:var(--surface);border:1px solid var(--edge);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
+.dlg{width:min(380px,calc(100vw - 32px));padding:20px 22px 18px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.25)}
 .dlg h3{margin:0 0 8px;font-size:16px}
 .dlg p{margin:0;font-size:13px;line-height:1.6;color:var(--mute)}
+.dlg p.warn{color:var(--warn)}
 .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.dlg-btns button{height:34px;padding:0 16px;border:1px solid var(--edge);border-radius:999px;background:none;font-weight:600}
+.dlg-btns button{min-height:44px;padding:0 18px;border:1px solid var(--mute);border-radius:999px;background:none;font-weight:600}
 .dlg-btns button:hover{background:var(--hover)}
 #cfOk{border-color:var(--warn);background:var(--warn);color:#fff}
-#cfOk:hover{background:var(--warn);filter:brightness(1.08)}
-:root[data-theme="dark"] #cfOk{color:var(--sheet)} /* 밝은 주황 위 흰 글자는 안 읽힘 */
-.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding:10px 38px 0 2px;
-  border-top:3px double var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
-#vol{font:700 20px var(--num)}
-/* 설정·업데이트 (안드로이드 앱만) */
-#settingsBtn[hidden]{display:none}
-.ver{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
-#upMsg,#udNote{margin-top:6px;min-height:1.6em}
-.dlg p.warn{color:var(--warn)}
-
-@media(max-width:760px){
-  /* 폰: 결과 → 입력 → 장부 순서 (main 을 풀어 그 안의 결과·장부를 앞뒤로 배치) */
-  .app{height:auto;display:flex;flex-direction:column}
-  main{display:contents}
-  .hero{order:1}
-  aside{order:2}
-  .ledger{order:3}
-  .bar-top{padding:12px 16px;flex-wrap:wrap}
-  aside{border-right:0;padding:20px 16px}
-  .hero{grid-template-columns:1fr;padding:24px 16px;gap:16px}
-  .ledger{margin:0 16px;overflow:visible;padding-bottom:calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))}
-  /* 안드로이드 앱: 상태바 높이만큼 내림 */
-  .bar-top{padding-top:calc(12px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))}
-  /* 납부 일정 카드는 세로로 */
-  .sched{grid-template-columns:minmax(0,1fr)}
-  /* 준비금: 날짜 두 개 아래 줄에 금액 */
-  .dep{grid-template-columns:auto 12px auto minmax(0,1fr) 28px;height:auto;padding:4px 0}
-  .dep>input[inputmode]{grid-row:2;grid-column:1/5}
-  .dep>.del{grid-row:1/3;grid-column:5}
-  /* 손가락 터치 영역 44px 이상 (보이는 크기는 그대로) */
-  .icon-btn{position:relative}
-  .icon-btn::after{content:"";position:absolute;inset:-8px}
-  .cal-btn.icon-btn::after{inset:-10px}
-  #lang{height:44px}
-  #calcBtn{min-height:44px}
-  #clearAll,#retry{min-height:44px}
-}
+:root[data-theme="dark"] #cfOk{color:var(--bg)} /* 밝은 주황 위 흰 글자는 안 읽힘 */
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.set-row[hidden]{display:none}
+.set-row>span{font-size:14px}
+.link{min-height:44px;padding:0;border:0;background:none;font-weight:600;color:var(--accent)}
+#clearAll{color:var(--warn)}
+#upMsg,#udNote{min-height:1.6em}
+#upMsg:empty{display:none}
+/* 켜짐/꺼짐 스위치: 켜짐 = 초록 */
+.sw{position:relative;width:48px;height:28px;flex:none;padding:0;border:1px solid var(--mute);border-radius:14px;background:var(--card)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mute);transition:transform .15s}
+.sw[aria-checked="true"]{border-color:var(--ok);background:var(--ok)}
+.sw[aria-checked="true"]::after{transform:translateX(20px);background:var(--card)}
+.sw::before{content:"";position:absolute;inset:-9px -2px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body class="masked">
 <div class="app">
-  <header class="bar-top">
-    <h1 data-t="title"></h1>
+  <header class="top">
     <div class="yearwrap">
-      <div class="yeargrp" role="group">
-        <button id="yearBtn" aria-haspopup="listbox" aria-expanded="false"><span id="yearLbl"></span>
-          <svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg></button>
-        <button id="newYear" data-t="newYear"></button>
+      <button id="yearBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="yearPop">
+        <span id="yearMain"><span id="yearLbl"></span><svg class="i" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg></span>
+        <span id="yearSub"></span>
+      </button>
+      <div id="yearPop" hidden>
+        <ul id="yearList" role="listbox" aria-label="연도"></ul>
+        <button id="newYear"></button>
       </div>
-      <ul id="yearList" role="listbox" hidden></ul>
     </div>
-    <span id="status"></span>
-    <button id="retry" data-t="retry" hidden></button>
-    <div class="prefs">
-      <button id="lang"></button>
-      <button id="settingsBtn" class="icon-btn" hidden>
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-      <button id="theme" class="icon-btn">
-        <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
-        <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-    </div>
+    <span id="status" aria-live="polite"></span>
+    <button id="retry" hidden>다시 시도</button>
+    <button id="eye" class="icon-btn" aria-pressed="false">
+      <svg class="i eye-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg class="i eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+    </button>
+    <button id="settingsBtn" class="icon-btn" title="설정" aria-label="설정">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </header>
 
-  <aside>
-    <section>
-      <h2><span data-t="income"></span>
-        <button id="eye" class="icon-btn" aria-pressed="false">
-          <svg class="eye-on" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-          <svg class="eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
-        </button>
-      </h2>
-      <p class="cap" id="carryNote" data-t="carryNote" hidden></p>
-      <label class="field"><span><span data-t="sal"></span><em class="carry" data-t="carried"></em></span><input class="secret" data-k="sal" data-m inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span><span data-t="b2"></span><em class="carry" data-t="carried"></em></span><input class="secret" data-k="b2" data-m inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span><span data-t="b8"></span><em class="carry" data-t="carried"></em></span><input class="secret" data-k="b8" data-m inputmode="numeric" autocomplete="off"></label>
-      <div class="rule"></div>
-      <label class="field"><span data-t="thr"></span><input data-k="thr" data-m inputmode="numeric" autocomplete="off" aria-describedby="thrNote"></label>
-      <div class="cap" id="thrNote"></div>
-      <label class="field"><span data-t="bal"></span><input data-k="bal" data-m inputmode="numeric" autocomplete="off"></label>
-    </section>
-    <button id="clearAll" data-t="clearAll"></button>
-  </aside>
+  <section class="hero num" aria-live="polite">
+    <div id="empty"><p>급여와 상여금을 넣으면 의무상환액을 바로 계산해요.</p><button id="emptyGo">급여 입력하기</button></div>
+    <div class="lbl">의무상환액</div>
+    <div class="big"><span id="mand">0</span><span class="unit">원</span></div>
+    <p class="cap" id="capNote" hidden></p>
+    <div class="hrow"><span>상환한 금액</span><span class="mid" id="paid">0</span></div>
+    <div class="hrow"><span id="remLbl"></span><span class="mid" id="remaining">0</span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <button id="calcBtn" aria-controls="chain" aria-expanded="false"><span></span><svg class="i" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg></button>
+    <div id="chain" hidden>총급여 <b class="secret-v" id="gross">0</b> − 근로소득공제 <b class="secret-v" id="ded">0</b>
+      = 근로소득금액 <b class="secret-v" id="inc">0</b><br>(근로소득금액 − 상환기준소득 <b id="thrV">0</b>) × <b>20</b>%</div>
+  </section>
 
-  <main>
-    <section class="hero" aria-live="polite">
-      <div id="empty"><p data-t="emptyMsg"></p><button class="add" id="emptyGo" data-t="emptyGo"></button></div>
-      <div><div class="lbl" data-t="mand"></div><div class="big"><span id="mand">0</span><span class="unit" data-t="won"></span></div>
-        <div class="cap" id="capNote" hidden></div></div>
-      <div class="side">
-        <div><span class="lbl" data-t="paid"></span><span class="mid" id="paid">0</span></div>
-        <div><span class="lbl" id="remLbl"></span><span class="mid" id="remaining">0</span></div>
-      </div>
-      <div class="bar"><i id="prog"></i></div>
-      <div class="calc">
-        <button id="calcBtn" aria-controls="chain" aria-expanded="false"></button>
-        <span id="chain" hidden><span data-t="gross"></span> <b class="secret-v" id="gross">0</b> − <span data-t="ded"></span> <b class="secret-v" id="ded">0</b>
-          = <span data-t="inc"></span> <b class="secret-v" id="inc">0</b> → (− <span data-t="thr"></span> <b id="thrV">0</b>) × <b>20</b>%</span>
-      </div>
-    </section>
+  <section class="card num">
+    <h2>납부 일정</h2>
+    <div class="inst" id="inst1"><div class="inst-l"><b>1차</b><span class="sub">절반</span>
+      <span class="datef"><input class="date" id="d1" autocomplete="off" aria-label="1차 납부 기한" placeholder="납부 기한"><button class="icon-btn cal-btn"></button></span></div>
+      <div class="inst-r"><b class="amt"></b><span class="st"></span></div></div>
+    <div class="inst" id="inst2"><div class="inst-l"><b>2차</b><span class="sub">나머지</span>
+      <span class="datef"><input class="date" id="d2" autocomplete="off" aria-label="2차 납부 기한" placeholder="납부 기한"><button class="icon-btn cal-btn"></button></span></div>
+      <div class="inst-r"><b class="amt"></b><span class="st"></span></div></div>
+  </section>
 
-    <section class="ledger">
-      <h2 data-t="sched"></h2>
-      <div class="ledger-body sched">
-        <div class="inst" id="inst1"><div class="inst-head"><span data-t="inst1"></span><span class="datef"><input class="date" id="d1" autocomplete="off"><button class="icon-btn cal-btn"></button></span></div><b class="amt"></b><span class="st"></span></div>
-        <div class="inst" id="inst2"><div class="inst-head"><span data-t="inst2"></span><span class="datef"><input class="date" id="d2" autocomplete="off"><button class="icon-btn cal-btn"></button></span></div><b class="amt"></b><span class="st"></span></div>
-      </div>
-      <h2 data-t="dep"></h2>
-      <div class="ledger-body">
-        <div id="deps"></div>
-        <button class="add" id="addDep" data-t="addDep"></button>
-        <div id="depSum"></div>
-      </div>
-      <h2 data-t="vol"></h2>
-      <div class="ledger-body">
-        <div id="pays"></div>
-        <button class="add" id="addPay" data-t="addPay"></button>
-        <div class="tot"><span data-t="total"></span><span id="vol">0</span></div>
-      </div>
-    </section>
-  </main>
+  <section class="card" id="income">
+    <h2>소득</h2>
+    <p class="cap" id="carryNote" hidden>작년 금액을 가져왔어요. 표시된 칸을 올해 금액으로 고쳐 주세요.</p>
+    <label class="field"><span>급여<em class="carry">작년 금액</em></span><input class="secret" data-k="sal" inputmode="numeric" autocomplete="off"></label>
+    <label class="field"><span>상여금 (2월)<em class="carry">작년 금액</em></span><input class="secret" data-k="b2" inputmode="numeric" autocomplete="off"></label>
+    <label class="field"><span>상여금 (8월)<em class="carry">작년 금액</em></span><input class="secret" data-k="b8" inputmode="numeric" autocomplete="off"></label>
+    <div class="gap"></div>
+    <label class="field"><span>상환기준소득</span><input data-k="thr" inputmode="numeric" autocomplete="off" aria-describedby="thrNote"></label>
+    <p class="cap" id="thrNote"></p>
+    <label class="field"><span>대출 원금 잔액</span><input data-k="bal" inputmode="numeric" autocomplete="off" placeholder="비우면 한도 없음"></label>
+  </section>
+
+  <section class="card">
+    <h2>준비금 (예금)</h2>
+    <div id="deps"></div>
+    <button class="add" id="addDep"></button>
+    <div id="depSum" class="num"><b id="depState"></b><span id="depDetail"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>납부 기록</h2>
+    <div id="pays"></div>
+    <button class="add" id="addPay"></button>
+    <div class="tot num"><span>합계</span><span id="vol">0</span></div>
+  </section>
+</div>
+
+<!-- 설정 -->
+<div id="settings" class="modal" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <h3 id="stTitle">설정</h3>
+    <div class="set-row" id="verRow" hidden><span>버전</span><span id="verV" class="num"></span></div>
+    <div class="set-row" id="updRow" hidden><button id="checkBtn" class="link">업데이트 확인</button></div>
+    <p id="upMsg" aria-live="polite"></p>
+    <div class="set-row"><span id="darkLbl">다크 모드</span><button id="theme" class="sw" role="switch" aria-checked="false" aria-labelledby="darkLbl"></button></div>
+    <div class="set-row"><button id="clearAll" class="link">모든 데이터 지우기</button></div>
+    <div class="dlg-btns"><button id="stClose">닫기</button></div>
+  </div>
 </div>
 
 <!-- 모든 데이터 지우기 확인 -->
 <div id="confirm" class="modal" hidden>
   <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfMsg">
-    <h3 id="cfTitle" data-t="clearTitle"></h3>
-    <p id="cfMsg" data-t="clearMsg"></p>
-    <div class="dlg-btns"><button id="cfCancel" data-t="cancel"></button><button id="cfOk" data-t="clearOk"></button></div>
-  </div>
-</div>
-
-<!-- 설정: 버전 정보·업데이트 확인 (안드로이드 앱만) -->
-<div id="settings" class="modal" hidden>
-  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="stTitle">
-    <h3 id="stTitle" data-t="settings"></h3>
-    <p class="ver"><span data-t="version"></span><span id="verV"></span></p>
-    <p id="upMsg" aria-live="polite"></p>
-    <div class="dlg-btns"><button id="stClose" data-t="close"></button><button id="checkBtn" data-t="checkUpd"></button></div>
+    <h3 id="cfTitle">모든 데이터를 지울까요?</h3>
+    <p id="cfMsg">모든 연도의 소득, 준비금, 납부 기록과 설정이 이 기기에서 지워져요. 되돌릴 수 없어요.</p>
+    <div class="dlg-btns"><button id="cfCancel">취소</button><button id="cfOk">모두 지우기</button></div>
   </div>
 </div>
 
 <!-- 새 버전 알림 -->
 <div id="update" class="modal" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="udTitle" aria-describedby="udMsg">
-    <h3 id="udTitle" data-t="updTitle"></h3>
+    <h3 id="udTitle">새 버전이 있어요</h3>
     <p id="udMsg"></p>
     <p id="udNote" aria-live="polite"></p>
-    <div class="dlg-btns"><button id="udLater" data-t="later"></button><button id="udOk" data-t="updOk"></button></div>
+    <div class="dlg-btns"><button id="udLater">나중에</button><button id="udOk">업데이트</button></div>
   </div>
 </div>
 
 <!-- 달력 (날짜 칸 하나가 공유) -->
-<div id="cal" role="dialog" hidden>
+<div id="cal" role="dialog" aria-label="달력" hidden>
   <div class="cal-head">
-    <button class="icon-btn" id="calPrev"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
-    <span id="calTitle"></span>
-    <button class="icon-btn" id="calNext"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="icon-btn" id="calPrev" aria-label="이전 달"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <span id="calTitle" class="num"></span>
+    <button class="icon-btn" id="calNext" aria-label="다음 달"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <div class="cal-grid" id="calGrid"></div>
-  <div class="cal-foot"><button id="calToday" data-t="today"></button></div>
+  <div class="cal-foot"><button id="calToday">오늘</button></div>
 </div>
 
+<script src="calc.js"></script>
 <script>
-// 근로소득공제 (소득세법 47조, 한도 2천만원)
-function earnedIncomeDeduction(g) {
-  let d;
-  if (g <= 5e6) d = g * 0.7;
-  else if (g <= 15e6) d = 3.5e6 + (g - 5e6) * 0.4;
-  else if (g <= 45e6) d = 7.5e6 + (g - 15e6) * 0.15;
-  else if (g <= 1e8) d = 12e6 + (g - 45e6) * 0.05;
-  else d = 14.75e6 + (g - 1e8) * 0.02;
-  return Math.min(d, 2e7);
-}
-const RATE = 0.2; // 상환율 20% 고정
-// PC exe 서버(127.0.0.1)면 PC 파일에, 안드로이드 앱이면 앱 안 저장소(localStorage)에 저장
-const LOCAL = location.hostname !== '127.0.0.1';
-const KEY = 'loan-repay';
-if (!LOCAL) setInterval(() => fetch('/ping').catch(() => {}), 3000);
-
-// 화면(작업영역)보다 창이 크면 줄이고 가운데로
-if (outerHeight > screen.availHeight || outerWidth > screen.availWidth) {
-  const w = Math.min(outerWidth, screen.availWidth), h = Math.min(outerHeight, screen.availHeight);
-  resizeTo(w, h);
-  moveTo(screen.availLeft + (screen.availWidth - w) / 2, screen.availTop + (screen.availHeight - h) / 2);
-}
-
-const TEXT = {
-  ko: {
-    title: '학자금 의무상환액', newYear: '새 연도', newYearTip: '선택한 연도의 급여와 상여금을 복사합니다', yearLbl: '연도', other: 'English',
-    mand: '의무상환액', won: '원', paid: '상환한 금액', remain: '남은 금액', over: '초과 상환', full: '상환 완료', none: '상환 대상 아님',
-    gross: '총급여', ded: '근로소득공제', inc: '근로소득금액', showCalc: '계산 과정 보기', hideCalc: '계산 과정 숨기기',
-    thr: '상환기준소득', income: '소득', sal: '급여', b2: '상여금 (2월)', b8: '상여금 (8월)',
-    thrOff: y => `${y}년 고시값`, thrTemp: '아직 고시 전이에요. 전년도 값을 임시로 넣어 두었고, 고시되면 직접 고칠 수 있어요.',
-    thrEst: y => `${y}년 예상값이에요. 정식 고시(보통 1월) 후 바뀔 수 있고, 직접 고칠 수도 있어요.`, thrMine: '직접 넣은 값이에요. 정식 고시되면 고시값으로 바뀌어요.',
-    bal: '대출 원금 잔액', balPh: '비우면 한도 없음', cap: v => `원금 잔액 한도 적용 · 계산값 ${v}원`,
-    sched: '납부 일정 (다음 해)', inst1: '1차 · 절반', inst2: '2차 · 나머지', due: '납부 기한', done: '완료', left: '남음', late: '기한 지남',
-    vol: '납부 기록', date: '납부일', payN: n => `${n}차`, addPay: '납부 추가', del: '삭제', total: '합계', saved: '저장됨', failed: '저장 실패',
-    dep: '준비금 (예금)', addDep: '예금 추가', from: '가입일', to: '만기일', amt: '금액',
-    enough: '충분', short: '부족', reserve: '준비금', toPay: '남은 낼 금액',
-    badDate: '날짜 형식이 맞지 않아요. 예: 2026-12-01',
-    carried: '작년 금액', carryNote: '작년 금액을 가져왔어요. 표시된 칸을 올해 금액으로 고쳐 주세요.',
-    emptyMsg: '급여와 상여금을 넣으면 의무상환액을 바로 계산해요.', emptyGo: '급여 입력하기', retry: '다시 시도',
-    today: '오늘', cal: '달력 열기', prevM: '이전 달', nextM: '다음 달',
-    wk: ['일', '월', '화', '수', '목', '금', '토'], month: (y, m) => `${y}년 ${m}월`,
-    clearAll: '모든 데이터 지우기', clearTitle: '모든 데이터를 지울까요?', cancel: '취소', clearOk: '모두 지우기',
-    clearMsg: '모든 연도의 소득·준비금·납부 기록과 설정, 백업 파일까지 이 기기에서 지워집니다. 되돌릴 수 없습니다.',
-    cleared: '모두 지움', clearFail: '지우기 실패',
-    settings: '설정', version: '버전', checkUpd: '업데이트 확인', close: '닫기',
-    checking: '확인 중…', latest: '최신 버전입니다', checkFail: '확인 실패. 인터넷 연결을 확인하세요',
-    updTitle: '새 버전이 있어요', updMsg: (a, b) => `v${a} → v${b}. 지금 업데이트할까요?`, later: '나중에', updOk: '업데이트',
-    downloading: '내려받는 중…', needPerm: '설정에서 이 앱의 "앱 설치 허용"을 켠 뒤 업데이트를 다시 누르세요', dlFail: '내려받기 실패. 다시 시도하세요',
-    show: '금액 보기', hide: '금액 숨기기', dark: '다크 모드', light: '라이트 모드',
-  },
-  en: {
-    title: 'Student Loan Repayment', newYear: 'New year', newYearTip: 'Copy salary and bonuses from the selected year', yearLbl: 'Year', other: '한국어',
-    mand: 'Mandatory repayment', won: 'KRW', paid: 'Paid so far', remain: 'Remaining', over: 'Overpaid', full: 'Paid in full', none: 'Nothing due',
-    gross: 'Total pay', ded: 'Deduction', inc: 'Earned income', showCalc: 'Show calculation', hideCalc: 'Hide calculation',
-    thr: 'Repayment threshold', income: 'Income', sal: 'Salary', b2: 'Bonus (Feb)', b8: 'Bonus (Aug)',
-    thrOff: y => `Official ${y} value`, thrTemp: "Not announced yet. Last year's value is filled in for now, and you can edit it once it's announced.",
-    thrEst: y => `Estimated ${y} value. It may change after the official notice (usually January), and you can edit it.`, thrMine: 'Your own value. It will switch to the official value once announced.',
-    bal: 'Loan balance', balPh: 'Blank = no cap', cap: v => `Capped at loan balance · calculated ${v} KRW`,
-    sched: 'Payment schedule (next year)', inst1: '1st · half', inst2: '2nd · rest', due: 'Due date', done: 'Paid', left: 'Left', late: 'Overdue',
-    vol: 'Payments', date: 'Paid on', payN: n => `#${n}`, addPay: 'Add payment', del: 'Remove', total: 'Total', saved: 'Saved', failed: 'Save failed',
-    dep: 'Savings set aside', addDep: 'Add deposit', from: 'Start', to: 'Maturity', amt: 'Amount',
-    enough: 'Enough', short: 'Short', reserve: 'Set aside', toPay: 'left to pay',
-    badDate: 'Invalid date. Example: 2026-12-01',
-    carried: 'Last year', carryNote: "Last year's amounts are filled in. Update the marked fields for this year.",
-    emptyMsg: 'Enter your salary and bonuses to see your mandatory repayment.', emptyGo: 'Enter salary', retry: 'Try again',
-    today: 'Today', cal: 'Open calendar', prevM: 'Previous month', nextM: 'Next month',
-    wk: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
-    month: (y, m) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`,
-    clearAll: 'Delete all data', clearTitle: 'Delete all data?', cancel: 'Cancel', clearOk: 'Delete all',
-    clearMsg: 'Income, savings, payments and settings for every year, including backup files, will be deleted from this device. This cannot be undone.',
-    cleared: 'All deleted', clearFail: 'Delete failed',
-    settings: 'Settings', version: 'Version', checkUpd: 'Check for updates', close: 'Close',
-    checking: 'Checking…', latest: "You're on the latest version", checkFail: "Couldn't check. Check your internet connection",
-    updTitle: 'Update available', updMsg: (a, b) => `v${a} → v${b}. Update now?`, later: 'Later', updOk: 'Update',
-    downloading: 'Downloading…', needPerm: 'Turn on "Install unknown apps" for this app in Settings, then tap Update again', dlFail: 'Download failed. Try again',
-    show: 'Show amounts', hide: 'Hide amounts', dark: 'Dark mode', light: 'Light mode',
-  },
-};
+const { repay, parseDate, ymd, mergeThresholds, thresholdFor } = LoanCalc;
+const KEY = 'loan-repay';          // 앱 안 저장소(localStorage) 키
+const THR_KEY = 'loan-repay-thr';  // GitHub 에서 받은 고시값 캐시
+const THR_URL = 'https://raw.githubusercontent.com/kang-labs/app_loan_repay/main/thresholds.json';
 
 const $ = id => document.getElementById(id);
 const root = document.documentElement;
-const fields = [...document.querySelectorAll('aside input')];
+const fields = [...document.querySelectorAll('#income input')];
 const byKey = Object.fromEntries(fields.map(e => [e.dataset.k, e]));
 const payRows = () => [...$('pays').querySelectorAll('.row')];
 const depRows = () => [...$('deps').querySelectorAll('.row')];
 const payInputs = () => [...$('pays').querySelectorAll('input[inputmode]')];
-const pad = n => String(n).padStart(2, '0');
-const ymd = dt => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`; // 로컬 날짜
 const today = () => ymd(new Date());
-// 적은 날짜를 YYYY-MM-DD로: 20261201, 261201, 26/12/1, 2026.12.1 등. 없는 날짜면 null
-function parseDate(s) {
-  const p = s.trim().split(/\D+/).filter(Boolean);
-  let y, m, d;
-  if (p.length === 1 && p[0].length === 8) [y, m, d] = [p[0].slice(0, 4), p[0].slice(4, 6), p[0].slice(6)];
-  else if (p.length === 1 && p[0].length === 6) [y, m, d] = [p[0].slice(0, 2), p[0].slice(2, 4), p[0].slice(4)];
-  else if (p.length === 3) [y, m, d] = p;
-  else return null;
-  y = +y < 100 ? 2000 + +y : +y; m = +m; d = +d;
-  const dt = new Date(y, m - 1, d);
-  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d ? ymd(dt) : null;
-}
 const toNum = s => parseFloat(s.replace(/,/g, '')) || 0;
 const num = k => toNum(byKey[k].value);
 const fmt = n => Math.round(n).toLocaleString('en-US');
-// 귀속연도별 고시 상환기준소득 (소득금액 기준, 교육부 고시). 새 값이 고시되면 한 줄 추가하고 버전 올림
-const THR = { 2024: '17,520,000', 2025: '18,980,000', 2026: '20,560,000' };
-// 고시 전 예상값 (총급여 기준 3,240만 원 → 소득금액 2,229만 원). 정식 고시되면 THR 로 옮김
-const THR_EST = { 2027: '22,290,000' };
 
-let data = { years: {}, last: '', lang: 'ko', theme: root.dataset.theme };
+const ICON = {
+  x: '<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  cal: '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  plus: '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  check: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+};
+$('addDep').innerHTML = ICON.plus + '예금 추가';
+$('addPay').innerHTML = ICON.plus + '납부 추가';
+$('newYear').innerHTML = ICON.plus + '새 연도';
+
+let data = { years: {}, last: '', theme: root.dataset.theme };
 let year = '';
-let statusKey = ''; // 'saved' | 'failed'
-const t = k => TEXT[data.lang][k];
+let table = { official: {}, estimate: {} }; // 고시값 (thresholds.json)
+let thrKind = '';                          // 'official' | 'estimate' | 'temp'
 
-// 언어·모드·가림 상태에 따른 글자 갱신
-function applyLang() {
-  root.lang = data.lang;
+// 모드·가림·계산 과정 표시 상태를 화면에 반영
+function applyView() {
   root.dataset.theme = data.theme;
-  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
-  labelRows();
-  $('calPrev').ariaLabel = t('prevM'); $('calNext').ariaLabel = t('nextM');
-  document.title = t('title');
-  $('lang').textContent = t('other');
-  $('newYear').title = t('newYearTip');
-  $('yearBtn').ariaLabel = $('yearList').ariaLabel = t('yearLbl');
-  $('theme').title = $('theme').ariaLabel = t(data.theme === 'dark' ? 'light' : 'dark');
+  $('theme').setAttribute('aria-checked', String(data.theme === 'dark'));
   const masked = document.body.classList.contains('masked');
-  $('eye').title = $('eye').ariaLabel = t(masked ? 'show' : 'hide');
+  $('eye').title = $('eye').ariaLabel = masked ? '금액 보기' : '금액 숨기기';
   $('eye').setAttribute('aria-pressed', String(!masked));
-  $('status').textContent = statusKey && t(statusKey);
   $('chain').hidden = !data.showCalc;
-  $('calcBtn').textContent = t(data.showCalc ? 'hideCalc' : 'showCalc');
-  $('settingsBtn').title = $('settingsBtn').ariaLabel = t('settings');
-  $('verV').textContent = appVer && `v${appVer}`;
-  $('udMsg').textContent = t('updMsg')(appVer, newVer);
-  setNote('upMsg', upKey); setNote('udNote', udKey);
+  $('calcBtn').firstChild.textContent = data.showCalc ? '계산 과정 숨기기' : '계산 과정 보기';
   $('calcBtn').setAttribute('aria-expanded', String(!!data.showCalc));
-  byKey.bal.placeholder = t('balPh');
-  $('d1').ariaLabel = $('d2').ariaLabel = t('due');
-  calc();
 }
 
 function calc() {
-  const gross = num('sal') + num('b2') + num('b8');
-  const ded = earnedIncomeDeduction(gross);
-  const inc = gross - ded;
-  const calcMand = Math.max(0, (inc - num('thr')) * RATE);
-  const capped = num('bal') > 0 && num('bal') < calcMand; // 원금보다 많이 낼 필요 없음
-  const mand = capped ? num('bal') : calcMand;
-  $('gross').textContent = fmt(gross); $('ded').textContent = fmt(ded); $('inc').textContent = fmt(inc);
-  $('thrV').textContent = fmt(num('thr'));
-  $('thrNote').textContent = THR[year] ? t('thrOff')(year) : byKey.thr.dataset.set ? t('thrMine') : THR_EST[year] ? t('thrEst')(year) : t('thrTemp');
-  $('capNote').hidden = !capped;
-  $('carryNote').hidden = !document.querySelector('.field.carried');
-  $('capNote').textContent = t('cap')(fmt(calcMand));
   const vol = payInputs().reduce((s, e) => s + toNum(e.value), 0);
-  document.querySelector('.hero').classList.toggle('empty', !gross && !vol);
+  const r = repay({ sal: num('sal'), b2: num('b2'), b8: num('b8'), thr: num('thr'), bal: num('bal'), vol });
+  $('gross').textContent = fmt(r.gross); $('ded').textContent = fmt(r.ded); $('inc').textContent = fmt(r.inc);
+  $('thrV').textContent = fmt(num('thr'));
+  $('thrNote').textContent = thrKind === 'official' ? `${year}년 고시값이에요.`
+    : byKey.thr.dataset.set ? '직접 넣은 값이에요. 정식 고시되면 고시값으로 바뀌어요.'
+    : thrKind === 'estimate' ? `${year}년 예상값이에요. 정식 고시(보통 1월) 후 바뀔 수 있고, 직접 고칠 수도 있어요.`
+    : '아직 고시 전이에요. 전년도 값을 임시로 넣어 두었고, 고시되면 직접 고칠 수 있어요.';
+  $('capNote').hidden = !r.capped;
+  $('capNote').textContent = `원금 잔액 한도를 적용했어요. 계산값은 ${fmt(r.calcMand)}원이에요.`;
+  $('carryNote').hidden = !document.querySelector('.field.carried');
+  document.querySelector('.hero').classList.toggle('empty', !r.gross && !vol);
   // 납부 일정: 1차 절반, 2차 나머지. 낸 돈은 1차부터 채움
-  const total = Math.round(mand), h1 = Math.round(total / 2);
-  [[h1, Math.min(vol, h1), 'd1'], [total - h1, Math.min(Math.max(0, vol - h1), total - h1), 'd2']].forEach(([amt, paid, d], i) => {
+  r.inst.forEach(({ amt, left }, i) => {
     const card = $('inst' + (i + 1)), st = card.querySelector('.st');
     card.querySelector('.amt').textContent = fmt(amt);
-    const left = amt - paid;
-    const due = parseDate($(d).value);
+    const due = parseDate($('d' + (i + 1)).value);
     const late = left > 0 && due && today() > due;
-    st.textContent = !amt ? '—' : !left ? t('done') : `${t(late ? 'late' : 'left')} ${fmt(left)}`;
+    st.textContent = !amt ? '낼 것 없음' : !left ? '완료' : `${late ? '기한 지남' : '남음'} ${fmt(left)}`;
     st.className = 'st ' + (amt && !left ? 'ok' : late ? 'warn' : '');
   });
   // 준비금: 남은 낼 금액을 덮는지
-  const reserve = depRows().reduce((s, r) => s + toNum(r.querySelector('[inputmode]').value), 0);
-  const toPay = Math.max(0, total - vol);
-  $('depSum').textContent = reserve || toPay
-    ? `${reserve >= toPay ? t('enough') : `${t('short')} ${fmt(toPay - reserve)}`} · ${t('reserve')} ${fmt(reserve)} / ${t('toPay')} ${fmt(toPay)}` : '';
-  $('depSum').className = !reserve ? '' : reserve >= toPay ? 'ok' : 'warn';
-  const rem = mand - vol, done = rem <= 0;
-  const state = !done ? 'remain' : rem < 0 ? 'over' : mand > 0 ? 'full' : 'none';
-  $('mand').textContent = fmt(mand); $('paid').textContent = fmt(vol); $('vol').textContent = fmt(vol);
-  $('remaining').textContent = fmt(Math.abs(rem));
-  $('remLbl').textContent = t(state);
+  const reserve = depRows().reduce((s, row) => s + toNum(row.querySelector('[inputmode]').value), 0);
+  const shown = reserve || r.toPay;
+  $('depState').textContent = !shown ? '' : reserve >= r.toPay ? '충분' : `${fmt(r.toPay - reserve)} 부족`;
+  $('depState').className = !reserve ? '' : reserve >= r.toPay ? 'ok' : 'warn';
+  $('depDetail').textContent = shown ? `준비금 ${fmt(reserve)} / 남은 낼 금액 ${fmt(r.toPay)}` : '';
+  const done = r.rem <= 0;
+  const state = !done ? 'remain' : r.rem < 0 ? 'over' : r.mand > 0 ? 'full' : 'none';
+  $('mand').textContent = fmt(r.mand); $('paid').textContent = fmt(vol); $('vol').textContent = fmt(vol);
+  $('remaining').textContent = fmt(Math.abs(r.rem));
+  $('remLbl').textContent = { remain: '남은 금액', over: '초과 상환', full: '상환 완료', none: '상환 대상 아님' }[state];
   $('remaining').className = 'mid ' + ({ remain: 'warn', over: 'ok', full: 'ok', none: '' })[state]; // 낼 것 없으면 무채색
-  $('prog').style.width = (mand > 0 ? Math.min(100, vol / mand * 100) : 0) + '%'; // 빈 상태 = 0%
-  $('prog').className = mand > 0 && done ? 'ok' : '';
+  $('prog').style.width = (r.mand > 0 ? Math.min(100, vol / r.mand * 100) : 0) + '%';
+  $('prog').className = r.mand > 0 && done ? 'ok' : '';
 }
 
-let timer;
+let timer, saveOk = true;
+function setStatus(text, warn) {
+  $('status').textContent = text;
+  $('status').className = warn ? 'warn' : '';
+}
 function save() {
   data.years[year] = {
     ...Object.fromEntries(fields.map(e => [e.dataset.k, e.value])),
@@ -559,16 +409,21 @@ function save() {
   };
   data.last = year;
   clearTimeout(timer);
-  timer = setTimeout(async () => {
-    try {
-      if (LOCAL) localStorage.setItem(KEY, JSON.stringify(data));
-      else if (!(await fetch('/data', { method: 'POST', body: JSON.stringify(data) })).ok) throw 0;
-      statusKey = 'saved';
-    } catch { statusKey = 'failed'; }
-    $('status').textContent = t(statusKey);
-    $('status').className = statusKey === 'failed' ? 'warn' : '';
-    $('retry').hidden = statusKey !== 'failed';
+  timer = setTimeout(() => {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); saveOk = true; } catch { saveOk = false; }
+    setStatus(saveOk ? '저장됨' : '저장 실패', !saveOk);
+    $('retry').hidden = saveOk;
   }, 300);
+}
+
+// 기준소득: 고시된 해는 고정. 아니면 직접 넣은 값, 안 넣었으면 예상값 → 전년도 값을 임시로
+function fillThr(v) {
+  const r = thresholdFor(year, table, data.years[year - 1]?.thr);
+  thrKind = r.kind;
+  const mine = r.kind !== 'official' && !!v.thrSet;
+  byKey.thr.readOnly = r.kind === 'official';
+  byKey.thr.dataset.set = mine ? '1' : '';
+  if (!mine) byKey.thr.value = r.value ? fmt(r.value) : '';
 }
 
 function show(y) {
@@ -578,29 +433,25 @@ function show(y) {
     e.value = v[e.dataset.k] ?? '';
     e.closest('.field').classList.toggle('carried', !!v.carried?.includes(e.dataset.k));
   });
-  // 기준소득: 고시된 해는 고정. 아니면 직접 넣은 값, 안 넣었으면 예상값 → 전년도 값을 임시로
-  byKey.thr.readOnly = !!THR[y];
-  byKey.thr.dataset.set = !THR[y] && v.thrSet ? '1' : '';
-  if (THR[y]) byKey.thr.value = THR[y];
-  else if (!v.thrSet) byKey.thr.value = THR_EST[y] ?? THR[y - 1] ?? data.years[y - 1]?.thr ?? Object.values(THR).at(-1);
-  // 기한 기본값: 다음 해 5월 말·12월 말 (통지서 보고 수정)
+  fillThr(v);
+  // 기한 기본값: 다음 해 5월 말, 12월 말 (통지서 보고 수정)
   $('d1').value = v.d1 || `${+y + 1}-05-31`;
   $('d2').value = v.d2 || `${+y + 1}-12-31`;
   renderPays(v.pay?.length ? v.pay : [{ amt: '', date: '' }]);
   renderDeps(v.dep || []);
-  const ys = Object.keys(data.years).sort();
-  $('yearLbl').textContent = y;
-  $('yearList').innerHTML = ys.map(k => `<li><button role="option" aria-selected="${k === y}" data-y="${k}">${k}</button></li>`).join('');
+  $('yearLbl').textContent = `${y}년 소득`;
+  $('yearSub').textContent = `${+y + 1}년에 납부`;
+  $('yearList').innerHTML = Object.keys(data.years).sort().map(k =>
+    `<li><button role="option" aria-selected="${k === y}" data-y="${k}"><span>${k}년 소득</span>${k === y ? ICON.check : ''}</button></li>`).join('');
   calc();
 }
 
 // 목록 줄: 납부 기록(납부일 + 금액), 준비금(가입일 → 만기일 + 금액)
-const X_ICON = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const CAL_ICON = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 const esc = s => String(s ?? '').replace(/[&"<>]/g, c => `&#${c.charCodeAt(0)};`);
-const dateF = (v, r) => `<span class="datef"><input class="date" data-r="${r}" autocomplete="off" value="${esc(v)}"><button class="icon-btn cal-btn">${CAL_ICON}</button></span>`;
-const amtF = v => `<input inputmode="numeric" autocomplete="off" value="${esc(v)}">`;
-const delB = `<button class="icon-btn del">${X_ICON}</button>`;
+const DATE_LBL = { date: '납부일', from: '가입일', to: '만기일' };
+const dateF = (v, r) => `<span class="datef"><input class="date" data-r="${r}" autocomplete="off" value="${esc(v)}" placeholder="${DATE_LBL[r]}" aria-label="${DATE_LBL[r]}"><button class="icon-btn cal-btn"></button></span>`;
+const amtF = v => `<input inputmode="numeric" autocomplete="off" value="${esc(v)}" aria-label="금액">`;
+const delB = '<button class="icon-btn del" title="삭제" aria-label="삭제"></button>';
 function renderPays(list) {
   $('pays').innerHTML = list.map(p => `<div class="row pay"><span></span>${dateF(p.date, 'date')}${amtF(p.amt)}${delB}</div>`).join('');
   labelRows();
@@ -609,13 +460,11 @@ function renderDeps(list) {
   $('deps').innerHTML = list.map(p => `<div class="row dep">${dateF(p.from, 'from')}<span>→</span>${dateF(p.to, 'to')}${amtF(p.amt)}${delB}</div>`).join('');
   labelRows();
 }
-// 줄 번호·안내 글자 (언어 바뀔 때도)
+// 줄 번호, 아이콘
 function labelRows() {
-  payRows().forEach((row, i) => row.querySelector('span').textContent = t('payN')(i + 1));
-  document.querySelectorAll('.date').forEach(e => e.placeholder = e.ariaLabel = t(e.dataset.r || 'due'));
-  document.querySelectorAll('.row [inputmode]').forEach(e => e.ariaLabel = t('amt'));
-  document.querySelectorAll('.cal-btn').forEach(b => { b.innerHTML ||= CAL_ICON; b.title = b.ariaLabel = t('cal'); });
-  document.querySelectorAll('.del').forEach(b => b.title = b.ariaLabel = t('del'));
+  payRows().forEach((row, i) => row.querySelector('span').textContent = `${i + 1}차`);
+  document.querySelectorAll('.cal-btn').forEach(b => { b.innerHTML ||= ICON.cal; b.title = b.ariaLabel = '달력 열기'; });
+  document.querySelectorAll('.del').forEach(b => b.innerHTML ||= ICON.x);
 }
 const rowData = r => {
   const o = { amt: r.querySelector('[inputmode]').value };
@@ -648,8 +497,8 @@ function renderCal() {
   const [y, m] = calFocus.split('-').map(Number);
   const start = new Date(y, m - 1, 1 - new Date(y, m - 1, 1).getDay()); // 달력 첫 칸(일요일)
   const sel = parseDate(calInput.value), now = today();
-  $('calTitle').textContent = t('month')(y, m);
-  let html = t('wk').map(w => `<span class="wk">${w}</span>`).join('');
+  $('calTitle').textContent = `${y}년 ${m}월`;
+  let html = ['일', '월', '화', '수', '목', '금', '토'].map(w => `<span class="wk">${w}</span>`).join('');
   for (let i = 0; i < 42; i++) {
     const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), v = ymd(dt);
     const cls = [dt.getMonth() !== m - 1 && 'out', v === now && 'today'].filter(Boolean).join(' ');
@@ -685,13 +534,13 @@ document.addEventListener('click', e => {
   if (btn) { const inp = btn.previousElementSibling; calInput === inp ? closeCal(true) : openCal(inp); }
   else if (!e.target.closest('#cal')) closeCal();
 });
-document.querySelector('.ledger').addEventListener('scroll', () => closeCal());
+addEventListener('scroll', () => closeCal(), { passive: true });
 addEventListener('resize', () => closeCal());
-// 잘못된 날짜: 주황 밑줄 + 글로 알림(브라우저 기본 말풍선) + 화면 읽기용 aria-invalid
+// 잘못된 날짜: 주황 밑줄 + 글로 알림(기본 말풍선) + 화면 읽기용 aria-invalid
 function markDate(el, bad) {
   el.classList.toggle('invalid', bad);
   el.setAttribute('aria-invalid', String(bad));
-  el.setCustomValidity(bad ? t('badDate') : '');
+  el.setCustomValidity(bad ? '날짜 형식이 맞지 않아요. 예: 2026-12-01' : '');
   if (bad) el.reportValidity();
 }
 // 직접 적은 날짜: 칸을 벗어나면 정리
@@ -704,14 +553,7 @@ document.addEventListener('change', e => {
   calc(); save();
 });
 
-// 연도 목록 열기/닫기
-function toggleYears(open) {
-  $('yearList').hidden = !open;
-  $('yearBtn').setAttribute('aria-expanded', String(open));
-  if (open) $('yearList').querySelector('[aria-selected="true"]').focus();
-}
-
-// 금액 입력 공통 (상환 줄은 동적이라 위임)
+// 금액 입력 공통 (목록 줄은 동적이라 위임)
 document.addEventListener('focusin', e => { if (e.target.matches('input[inputmode]')) e.target.select(); });
 document.addEventListener('input', e => {
   const el = e.target;
@@ -734,7 +576,7 @@ $('addDep').addEventListener('click', () => {
   renderDeps([...depRows().map(rowData), { amt: '', from: today(), to: '' }]);
   depRows().at(-1).querySelector('[inputmode]').focus();
 });
-document.querySelector('.ledger').addEventListener('click', e => {
+document.addEventListener('click', e => {
   const row = e.target.closest('.del')?.closest('.row');
   if (!row) return;
   const isPay = row.matches('.pay');
@@ -743,15 +585,21 @@ document.querySelector('.ledger').addEventListener('click', e => {
   labelRows(); calc(); save();
 });
 
-$('yearBtn').addEventListener('click', () => toggleYears($('yearList').hidden));
+// 연도 목록 열기/닫기
+function toggleYears(open) {
+  $('yearPop').hidden = !open;
+  $('yearBtn').setAttribute('aria-expanded', String(open));
+  if (open) $('yearList').querySelector('[aria-selected="true"]').focus();
+}
+$('yearBtn').addEventListener('click', () => toggleYears($('yearPop').hidden));
 $('yearList').addEventListener('click', e => {
   const y = e.target.closest('[data-y]')?.dataset.y;
   if (!y) return;
   toggleYears(false); $('yearBtn').focus();
   if (y !== year) { show(y); save(); }
 });
-$('yearList').addEventListener('keydown', e => {
-  const items = [...$('yearList').querySelectorAll('button')];
+$('yearPop').addEventListener('keydown', e => {
+  const items = [...$('yearPop').querySelectorAll('button')];
   const i = items.indexOf(document.activeElement);
   if (e.key === 'ArrowDown') items[Math.min(i + 1, items.length - 1)].focus();
   else if (e.key === 'ArrowUp') items[Math.max(i - 1, 0)].focus();
@@ -759,81 +607,92 @@ $('yearList').addEventListener('keydown', e => {
   else return;
   e.preventDefault();
 });
-// 바깥 클릭이나 포커스 이동 시 닫기
 document.addEventListener('click', e => { if (!e.target.closest('.yearwrap')) toggleYears(false); });
-$('yearList').addEventListener('focusout', e => { if (!e.relatedTarget?.closest('.yearwrap')) toggleYears(false); });
-$('lang').addEventListener('click', () => { data.lang = data.lang === 'ko' ? 'en' : 'ko'; applyLang(); save(); });
-$('theme').addEventListener('click', () => { data.theme = data.theme === 'dark' ? 'light' : 'dark'; applyLang(); save(); });
+$('yearPop').addEventListener('focusout', e => { if (!e.relatedTarget?.closest('.yearwrap')) toggleYears(false); });
+// 새 연도: 급여·상여금은 작년 금액을 임시로 가져오고 '작년 금액' 표시. 기준소득은 fillThr 가 채움. 잔액·기한·준비금·납부 기록은 새로
+$('newYear').addEventListener('click', () => {
+  const ny = String(Math.max(...Object.keys(data.years).map(Number)) + 1);
+  const cur = data.years[year];
+  data.years[ny] = { sal: cur.sal, b2: cur.b2, b8: cur.b8, carried: ['sal', 'b2', 'b8'].filter(k => cur[k]) };
+  toggleYears(false);
+  show(ny); save();
+  if (thrKind === 'temp') byKey.thr.focus(); // 고시 전이면 바로 고칠 수 있게
+});
+
 // 가림은 저장하지 않음: 열 때마다 가려진 상태로 시작
 $('eye').addEventListener('click', async () => {
   // 안드로이드 앱: 금액을 보이려면 지문·얼굴(또는 화면 잠금) 확인. 취소하면 그대로 가림
   if (NATIVE && document.body.classList.contains('masked')) {
-    try { await Capacitor.nativePromise('Auth', 'unlock', { title: t('show') }); } catch { return; }
+    try { await Capacitor.nativePromise('Auth', 'unlock', { title: '금액 보기' }); } catch { return; }
   }
-  document.body.classList.toggle('masked'); applyLang();
+  document.body.classList.toggle('masked'); applyView();
 });
 // 안드로이드 앱: 앱을 벗어나면 다시 가림
 document.addEventListener('visibilitychange', () => {
-  if (NATIVE && document.hidden) { document.body.classList.add('masked'); applyLang(); }
+  if (NATIVE && document.hidden) { document.body.classList.add('masked'); applyView(); }
 });
-$('calcBtn').addEventListener('click', () => { data.showCalc = !data.showCalc; applyLang(); save(); });
+$('calcBtn').addEventListener('click', () => { data.showCalc = !data.showCalc; applyView(); save(); });
+$('emptyGo').addEventListener('click', () => byKey.sal.focus());
+$('retry').addEventListener('click', () => save());
 
-// 모든 데이터 지우기: 확인 창 → 서버에서 파일 삭제 → 화면을 처음 상태로
-function showConfirm(open) {
-  $('confirm').hidden = !open;
-  (open ? $('cfCancel') : $('clearAll')).focus(); // 기본 포커스는 취소
+// 창 열기/닫기: 바깥 누르기, Esc
+function showModal(id, open, back) {
+  $(id).hidden = !open;
+  if (open) $(id).querySelector('.dlg-btns button:first-child').focus();
+  else (back || $('settingsBtn')).focus();
 }
-$('clearAll').addEventListener('click', () => showConfirm(true));
-$('cfCancel').addEventListener('click', () => showConfirm(false));
-$('confirm').addEventListener('click', e => { if (e.target === $('confirm')) showConfirm(false); });
+for (const id of ['settings', 'update', 'confirm']) {
+  $(id).addEventListener('click', e => { if (e.target === $(id)) showModal(id, false); });
+  $(id).addEventListener('keydown', e => { if (e.key === 'Escape') showModal(id, false); });
+}
+$('settingsBtn').addEventListener('click', () => { setNote('upMsg', ''); showModal('settings', true); });
+$('stClose').addEventListener('click', () => showModal('settings', false));
+$('theme').addEventListener('click', () => { data.theme = data.theme === 'dark' ? 'light' : 'dark'; applyView(); save(); });
+
+// 모든 데이터 지우기: 확인 창(기본 포커스는 취소) → 저장소 삭제 → 처음 상태로
+$('clearAll').addEventListener('click', () => { $('settings').hidden = true; showModal('confirm', true); });
+$('cfCancel').addEventListener('click', () => showModal('confirm', false));
 $('confirm').addEventListener('keydown', e => {
-  if (e.key === 'Escape') showConfirm(false);
-  else if (e.key === 'Tab') { // 버튼 두 개 안에서만 이동
-    e.preventDefault();
-    (document.activeElement === $('cfOk') ? $('cfCancel') : $('cfOk')).focus();
-  }
+  if (e.key !== 'Tab') return; // 버튼 두 개 안에서만 이동
+  e.preventDefault();
+  (document.activeElement === $('cfOk') ? $('cfCancel') : $('cfOk')).focus();
 });
-$('cfOk').addEventListener('click', async () => {
+$('cfOk').addEventListener('click', () => {
   clearTimeout(timer); // 남은 저장 예약이 지운 뒤 다시 쓰지 않게
-  let ok = false;
-  try {
-    if (LOCAL) { localStorage.removeItem(KEY); ok = true; }
-    else ok = (await fetch('/data', { method: 'DELETE' })).ok;
-  } catch {}
+  let ok = true;
+  try { localStorage.removeItem(KEY); } catch { ok = false; }
   if (ok) {
-    data = { years: {}, last: '', lang: 'ko', theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' };
+    data = { years: {}, last: '', theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' };
     year = String(new Date().getFullYear());
     data.years[year] = {};
     document.body.classList.add('masked');
-    show(year);
+    show(year); applyView();
   }
-  statusKey = ok ? 'cleared' : 'clearFail';
-  $('status').className = ok ? '' : 'warn';
+  setStatus(ok ? '모두 지움' : '지우기 실패', !ok);
   $('retry').hidden = true;
-  showConfirm(false);
-  applyLang();
+  showModal('confirm', false);
 });
 
 // 앱 업데이트 (안드로이드 앱만): 공개 저장소 main 의 package.json 버전과 비교. APK 는 네이티브(ApkUpdaterPlugin)가 받아 설치 화면을 연다
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const VERSION_URL = 'https://raw.githubusercontent.com/kang-labs/app_loan_repay/main/package.json';
 const native = (m, o = {}) => Capacitor.nativePromise('ApkUpdater', m, o);
-let appVer = '', newVer = '', upKey = '', udKey = '';
+const NOTE = {
+  checking: '확인 중…', latest: '최신 버전이에요.', checkFail: '확인하지 못했어요. 인터넷 연결을 확인하세요.',
+  downloading: '내려받는 중…', needPerm: '설정에서 이 앱의 "앱 설치 허용"을 켠 뒤 업데이트를 다시 누르세요.',
+  dlFail: '내려받지 못했어요. 다시 시도하세요.',
+};
+let appVer = '', newVer = '';
 // 1.10.0 > 1.9.2 처럼 자리별 숫자 비교
 function isNewer(a, b) {
   const x = a.split('.').map(Number), y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
   return false;
 }
-// 안내 줄: 키를 기억해 언어를 바꿔도 다시 그림. 실패 안내는 주황
+// 안내 줄. 실패 안내는 주황
 function setNote(id, k) {
-  if (id === 'upMsg') upKey = k; else udKey = k;
-  $(id).textContent = k && t(k);
+  $(id).textContent = NOTE[k] || '';
   $(id).className = ['checkFail', 'needPerm', 'dlFail'].includes(k) ? 'warn' : '';
-}
-function showModal(id, open) {
-  $(id).hidden = !open;
-  if (open) $(id).querySelector('.dlg-btns button:last-child').focus();
 }
 async function checkUpdate(manual) {
   if (manual) setNote('upMsg', 'checking');
@@ -843,14 +702,12 @@ async function checkUpdate(manual) {
     const { version } = await r.json();
     if (isNewer(version, appVer)) {
       newVer = version;
+      $('udMsg').textContent = `v${appVer} → v${newVer}. 지금 업데이트할까요?`;
       setNote('upMsg', ''); setNote('udNote', '');
-      showModal('settings', false); showModal('update', true);
-      applyLang();
+      $('settings').hidden = true; showModal('update', true);
     } else if (manual) setNote('upMsg', 'latest');
   } catch { if (manual) setNote('upMsg', 'checkFail'); }
 }
-$('settingsBtn').addEventListener('click', () => { setNote('upMsg', ''); showModal('settings', true); });
-$('stClose').addEventListener('click', () => showModal('settings', false));
 $('checkBtn').addEventListener('click', () => checkUpdate(true));
 $('udLater').addEventListener('click', () => showModal('update', false));
 $('udOk').addEventListener('click', async () => {
@@ -864,37 +721,39 @@ $('udOk').addEventListener('click', async () => {
   }
   $('udOk').disabled = false;
 });
-// 바깥 누르기·Esc 로 닫기
-for (const id of ['settings', 'update']) {
-  $(id).addEventListener('click', e => { if (e.target === $(id)) showModal(id, false); });
-  $(id).addEventListener('keydown', e => { if (e.key === 'Escape') showModal(id, false); });
+
+// 고시값: 앱에 든 값 + 캐시. 그다음 GitHub 최신값을 받아 캐시하고 기준소득만 다시 채움 (실패는 조용히)
+const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+async function loadThresholds() {
+  let base = null;
+  try { base = await (await fetch('thresholds.json')).json(); } catch {}
+  table = mergeThresholds(base, readJson(THR_KEY));
+  return base;
+}
+async function refreshThresholds(base) {
+  try {
+    const r = await fetch(THR_URL, { cache: 'no-store' });
+    if (!r.ok) return;
+    const latest = await r.json();
+    table = mergeThresholds(base, latest);
+    localStorage.setItem(THR_KEY, JSON.stringify(latest));
+    fillThr(data.years[year] || {}); calc();
+  } catch {}
 }
 
-$('emptyGo').addEventListener('click', () => byKey.sal.focus());
-$('retry').addEventListener('click', () => save());
-
-$('newYear').addEventListener('click', () => {
-  const ny = String(Math.max(...Object.keys(data.years).map(Number)) + 1);
-  const cur = data.years[year];
-  // 급여·상여금은 작년 금액을 임시로 가져오고 '작년 금액' 표시. 기준소득은 show()가 채움. 잔액·기한·준비금·납부 기록은 새로
-  data.years[ny] = { sal: cur.sal, b2: cur.b2, b8: cur.b8, carried: ['sal', 'b2', 'b8'].filter(k => cur[k]) };
-  show(ny); save();
-  if (!THR[ny]) byKey.thr.focus(); // 고시 전이면 바로 고칠 수 있게
-});
-
 (async () => {
-  try {
-    const d = LOCAL ? JSON.parse(localStorage.getItem(KEY) || '{}') : await (await fetch('/data')).json();
-    if (d.years) data = { ...data, ...d };
-  } catch {}
+  const d = readJson(KEY);
+  if (d?.years) { data = { ...data, ...d }; delete data.lang; } // 예전 언어 설정은 버림
+  const base = await loadThresholds();
   const y = data.last || String(new Date().getFullYear());
   if (!data.years[y]) data.years[y] = {};
   show(y);
-  applyLang();
+  applyView();
+  refreshThresholds(base);
   if (NATIVE) { // 켤 때마다 새 버전 확인
     try { appVer = (await native('getVersion')).version; } catch {}
-    $('settingsBtn').hidden = !appVer;
-    applyLang();
+    $('verV').textContent = appVer && `v${appVer}`;
+    $('verRow').hidden = $('updRow').hidden = !appVer;
     if (appVer) checkUpdate(false);
   }
 })();
