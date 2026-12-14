@@ -1,0 +1,6 @@
+{
+  "appId": "kr.biblekang.loanrepay",
+  "appName": "학자금 상환",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
