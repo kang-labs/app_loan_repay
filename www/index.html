@@ -387,6 +387,7 @@ const TEXT = {
     gross: '총급여', ded: '근로소득공제', inc: '근로소득금액', showCalc: '계산 과정 보기', hideCalc: '계산 과정 숨기기',
     thr: '상환기준소득', income: '소득', sal: '급여', b2: '상여금 (2월)', b8: '상여금 (8월)',
     thrOff: y => `${y}년 고시값`, thrTemp: '아직 고시 전이에요. 전년도 값을 임시로 넣어 두었고, 고시되면 직접 고칠 수 있어요.',
+    thrEst: y => `${y}년 예상값이에요. 정식 고시(보통 1월) 후 바뀔 수 있고, 직접 고칠 수도 있어요.`, thrMine: '직접 넣은 값이에요. 정식 고시되면 고시값으로 바뀌어요.',
     bal: '대출 원금 잔액', balPh: '비우면 한도 없음', cap: v => `원금 잔액 한도 적용 · 계산값 ${v}원`,
     sched: '납부 일정 (다음 해)', inst1: '1차 · 절반', inst2: '2차 · 나머지', due: '납부 기한', done: '완료', left: '남음', late: '기한 지남',
     vol: '납부 기록', date: '납부일', payN: n => `${n}차`, addPay: '납부 추가', del: '삭제', total: '합계', saved: '저장됨', failed: '저장 실패',
@@ -411,6 +412,7 @@ const TEXT = {
     gross: 'Total pay', ded: 'Deduction', inc: 'Earned income', showCalc: 'Show calculation', hideCalc: 'Hide calculation',
     thr: 'Repayment threshold', income: 'Income', sal: 'Salary', b2: 'Bonus (Feb)', b8: 'Bonus (Aug)',
     thrOff: y => `Official ${y} value`, thrTemp: "Not announced yet. Last year's value is filled in for now, and you can edit it once it's announced.",
+    thrEst: y => `Estimated ${y} value. It may change after the official notice (usually January), and you can edit it.`, thrMine: 'Your own value. It will switch to the official value once announced.',
     bal: 'Loan balance', balPh: 'Blank = no cap', cap: v => `Capped at loan balance · calculated ${v} KRW`,
     sched: 'Payment schedule (next year)', inst1: '1st · half', inst2: '2nd · rest', due: 'Due date', done: 'Paid', left: 'Left', late: 'Overdue',
     vol: 'Payments', date: 'Paid on', payN: n => `#${n}`, addPay: 'Add payment', del: 'Remove', total: 'Total', saved: 'Saved', failed: 'Save failed',
@@ -459,6 +461,8 @@ const num = k => toNum(byKey[k].value);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 // 귀속연도별 고시 상환기준소득 (소득금액 기준, 교육부 고시). 새 값이 고시되면 한 줄 추가하고 버전 올림
 const THR = { 2024: '17,520,000', 2025: '18,980,000', 2026: '20,560,000' };
+// 고시 전 예상값 (총급여 기준 3,240만 원 → 소득금액 2,229만 원). 정식 고시되면 THR 로 옮김
+const THR_EST = { 2027: '22,290,000' };
 
 let data = { years: {}, last: '', lang: 'ko', theme: root.dataset.theme };
 let year = '';
@@ -502,7 +506,7 @@ function calc() {
   const mand = capped ? num('bal') : calcMand;
   $('gross').textContent = fmt(gross); $('ded').textContent = fmt(ded); $('inc').textContent = fmt(inc);
   $('thrV').textContent = fmt(num('thr'));
-  $('thrNote').textContent = THR[year] ? t('thrOff')(year) : t('thrTemp');
+  $('thrNote').textContent = THR[year] ? t('thrOff')(year) : byKey.thr.dataset.set ? t('thrMine') : THR_EST[year] ? t('thrEst')(year) : t('thrTemp');
   $('capNote').hidden = !capped;
   $('capNote').textContent = t('cap')(fmt(calcMand));
   const vol = payInputs().reduce((s, e) => s + toNum(e.value), 0);
@@ -539,6 +543,7 @@ function save() {
   data.years[year] = {
     ...Object.fromEntries(fields.map(e => [e.dataset.k, e.value])),
     d1: $('d1').value, d2: $('d2').value,
+    thrSet: !!byKey.thr.dataset.set, // 기준소득을 직접 고쳤는지
     pay: payRows().map(rowData),
     dep: depRows().map(rowData),
   };
@@ -560,10 +565,11 @@ function show(y) {
   year = y;
   const v = data.years[y] || {};
   fields.forEach(e => e.value = v[e.dataset.k] ?? '');
-  // 기준소득: 고시된 해는 고정, 아니면 적은 값 (없으면 전년도 값을 임시로)
+  // 기준소득: 고시된 해는 고정. 아니면 직접 넣은 값, 안 넣었으면 예상값 → 전년도 값을 임시로
   byKey.thr.readOnly = !!THR[y];
+  byKey.thr.dataset.set = !THR[y] && v.thrSet ? '1' : '';
   if (THR[y]) byKey.thr.value = THR[y];
-  else if (!byKey.thr.value) byKey.thr.value = THR[y - 1] ?? data.years[y - 1]?.thr ?? Object.values(THR).at(-1);
+  else if (!v.thrSet) byKey.thr.value = THR_EST[y] ?? THR[y - 1] ?? data.years[y - 1]?.thr ?? Object.values(THR).at(-1);
   // 기한 기본값: 다음 해 5월 말·12월 말 (통지서 보고 수정)
   $('d1').value = v.d1 || `${+y + 1}-05-31`;
   $('d2').value = v.d2 || `${+y + 1}-12-31`;
@@ -697,6 +703,7 @@ document.addEventListener('focusin', e => { if (e.target.matches('input[inputmod
 document.addEventListener('input', e => {
   const el = e.target;
   if (!el.matches('input[inputmode]')) return; // 날짜 칸은 change에서 처리
+  if (el === byKey.thr) el.dataset.set = '1';
   const tail = el.value.length - el.selectionStart; // 커서는 오른쪽 글자 수 기준 유지
   const d = el.value.replace(/\D/g, '');
   el.value = d ? Number(d).toLocaleString('en-US') : '';
