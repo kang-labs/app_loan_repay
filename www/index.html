@@ -248,7 +248,8 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
       <label class="field"><span data-t="b2"></span><input class="secret" data-k="b2" data-m inputmode="numeric" autocomplete="off"></label>
       <label class="field"><span data-t="b8"></span><input class="secret" data-k="b8" data-m inputmode="numeric" autocomplete="off"></label>
       <div class="rule"></div>
-      <label class="field"><span data-t="thr"></span><input data-k="thr" data-m inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span data-t="thr"></span><input data-k="thr" data-m inputmode="numeric" autocomplete="off" aria-describedby="thrNote"></label>
+      <div class="cap" id="thrNote"></div>
       <label class="field"><span data-t="bal"></span><input data-k="bal" data-m inputmode="numeric" autocomplete="off"></label>
     </section>
     <button id="clearAll" data-t="clearAll"></button>
@@ -358,10 +359,11 @@ if (outerHeight > screen.availHeight || outerWidth > screen.availWidth) {
 
 const TEXT = {
   ko: {
-    title: '학자금 의무상환액', newYear: '새 연도', newYearTip: '선택한 연도의 급여와 기준소득을 복사합니다', yearLbl: '연도', other: 'English',
+    title: '학자금 의무상환액', newYear: '새 연도', newYearTip: '선택한 연도의 급여와 상여금을 복사합니다', yearLbl: '연도', other: 'English',
     mand: '의무상환액', won: '원', paid: '상환한 금액', remain: '남은 금액', over: '초과 상환', full: '상환 완료', none: '상환 대상 아님',
     gross: '총급여', ded: '근로소득공제', inc: '근로소득금액', showCalc: '계산 과정 보기', hideCalc: '계산 과정 숨기기',
     thr: '상환기준소득', income: '소득', sal: '급여', b2: '상여금 (2월)', b8: '상여금 (8월)',
+    thrOff: y => `${y}년 고시값`, thrTemp: '아직 고시 전이에요. 전년도 값을 임시로 넣어 두었고, 고시되면 직접 고칠 수 있어요.',
     bal: '대출 원금 잔액', balPh: '비우면 한도 없음', cap: v => `원금 잔액 한도 적용 · 계산값 ${v}원`,
     sched: '납부 일정 (다음 해)', inst1: '1차 · 절반', inst2: '2차 · 나머지', due: '납부 기한', done: '완료', left: '남음', late: '기한 지남',
     vol: '납부 기록', date: '납부일', payN: n => `${n}차`, addPay: '납부 추가', del: '삭제', total: '합계', saved: '저장됨', failed: '저장 실패',
@@ -379,10 +381,11 @@ const TEXT = {
     show: '금액 보기', hide: '금액 숨기기', dark: '다크 모드', light: '라이트 모드',
   },
   en: {
-    title: 'Student Loan Repayment', newYear: 'New year', newYearTip: 'Copy income and threshold from the selected year', yearLbl: 'Year', other: '한국어',
+    title: 'Student Loan Repayment', newYear: 'New year', newYearTip: 'Copy salary and bonuses from the selected year', yearLbl: 'Year', other: '한국어',
     mand: 'Mandatory repayment', won: 'KRW', paid: 'Paid so far', remain: 'Remaining', over: 'Overpaid', full: 'Paid in full', none: 'Nothing due',
     gross: 'Total pay', ded: 'Deduction', inc: 'Earned income', showCalc: 'Show calculation', hideCalc: 'Hide calculation',
     thr: 'Repayment threshold', income: 'Income', sal: 'Salary', b2: 'Bonus (Feb)', b8: 'Bonus (Aug)',
+    thrOff: y => `Official ${y} value`, thrTemp: "Not announced yet. Last year's value is filled in for now, and you can edit it once it's announced.",
     bal: 'Loan balance', balPh: 'Blank = no cap', cap: v => `Capped at loan balance · calculated ${v} KRW`,
     sched: 'Payment schedule (next year)', inst1: '1st · half', inst2: '2nd · rest', due: 'Due date', done: 'Paid', left: 'Left', late: 'Overdue',
     vol: 'Payments', date: 'Paid on', payN: n => `#${n}`, addPay: 'Add payment', del: 'Remove', total: 'Total', saved: 'Saved', failed: 'Save failed',
@@ -427,7 +430,8 @@ function parseDate(s) {
 const toNum = s => parseFloat(s.replace(/,/g, '')) || 0;
 const num = k => toNum(byKey[k].value);
 const fmt = n => Math.round(n).toLocaleString('en-US');
-const DEFAULT = { thr: '20,560,000' }; // 2026년 기준
+// 귀속연도별 고시 상환기준소득 (소득금액 기준, 교육부 고시). 새 값이 고시되면 한 줄 추가하고 버전 올림
+const THR = { 2024: '17,520,000', 2025: '18,980,000', 2026: '20,560,000' };
 
 let data = { years: {}, last: '', lang: 'ko', theme: root.dataset.theme };
 let year = '';
@@ -471,6 +475,7 @@ function calc() {
   const mand = capped ? num('bal') : calcMand;
   $('gross').textContent = fmt(gross); $('ded').textContent = fmt(ded); $('inc').textContent = fmt(inc);
   $('thrV').textContent = fmt(num('thr'));
+  $('thrNote').textContent = THR[year] ? t('thrOff')(year) : t('thrTemp');
   $('capNote').hidden = !capped;
   $('capNote').textContent = t('cap')(fmt(calcMand));
   const vol = payInputs().reduce((s, e) => s + toNum(e.value), 0);
@@ -524,8 +529,12 @@ function save() {
 
 function show(y) {
   year = y;
-  const v = data.years[y] || DEFAULT;
+  const v = data.years[y] || {};
   fields.forEach(e => e.value = v[e.dataset.k] ?? '');
+  // 기준소득: 고시된 해는 고정, 아니면 적은 값 (없으면 전년도 값을 임시로)
+  byKey.thr.readOnly = !!THR[y];
+  if (THR[y]) byKey.thr.value = THR[y];
+  else if (!byKey.thr.value) byKey.thr.value = THR[y - 1] ?? data.years[y - 1]?.thr ?? Object.values(THR).at(-1);
   // 기한 기본값: 다음 해 5월 말·12월 말 (통지서 보고 수정)
   $('d1').value = v.d1 || `${+y + 1}-05-31`;
   $('d2').value = v.d2 || `${+y + 1}-12-31`;
@@ -727,7 +736,7 @@ $('cfOk').addEventListener('click', async () => {
   if (ok) {
     data = { years: {}, last: '', lang: 'ko', theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' };
     year = String(new Date().getFullYear());
-    data.years[year] = { ...DEFAULT };
+    data.years[year] = {};
     document.body.classList.add('masked');
     show(year);
   }
@@ -796,9 +805,9 @@ for (const id of ['settings', 'update']) {
 $('newYear').addEventListener('click', () => {
   const ny = String(Math.max(...Object.keys(data.years).map(Number)) + 1);
   const cur = data.years[year];
-  data.years[ny] = { thr: cur.thr, sal: cur.sal, b2: cur.b2, b8: cur.b8 }; // 잔액·기한·준비금·납부 기록은 새로
+  data.years[ny] = { sal: cur.sal, b2: cur.b2, b8: cur.b8 }; // 기준소득은 show()가 채움. 잔액·기한·준비금·납부 기록은 새로
   show(ny); save();
-  byKey.thr.focus(); // 기준소득은 매년 바뀜
+  if (!THR[ny]) byKey.thr.focus(); // 고시 전이면 바로 고칠 수 있게
 });
 
 (async () => {
@@ -807,7 +816,7 @@ $('newYear').addEventListener('click', () => {
     if (d.years) data = { ...data, ...d };
   } catch {}
   const y = data.last || String(new Date().getFullYear());
-  if (!data.years[y]) data.years[y] = { ...DEFAULT };
+  if (!data.years[y]) data.years[y] = {};
   show(y);
   applyLang();
   if (NATIVE) { // 켤 때마다 새 버전 확인
