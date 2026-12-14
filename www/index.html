@@ -38,7 +38,7 @@ select,button{font:inherit;color:var(--ink);cursor:pointer}
 .bar-top{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:18px 28px 16px;
   background:var(--paper);border-bottom:1px solid var(--line)}
 .bar-top h1{margin:0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em}
-#status{margin-left:auto;font-size:12px;color:var(--faint)}
+#status{margin-left:auto;font-size:12px;color:var(--mute)}
 #status.warn{color:var(--warn)}
 
 /* 연도 그룹: [2026 ▾ | + 새 연도] */
@@ -67,11 +67,11 @@ select,button{font:inherit;color:var(--ink);cursor:pointer}
 /* 보기 설정: 언어 KO|EN, 모드 아이콘 */
 .prefs{display:flex;align-items:center;gap:6px}
 #lang{height:26px;padding:0 2px;border:0;background:none;font-size:0;color:transparent}
-#lang::before,#lang::after{display:inline-block;width:28px;border-radius:999px;font:600 11px/24px var(--sans);color:var(--faint);transition:background .15s,color .15s}
+#lang::before,#lang::after{display:inline-block;width:28px;border-radius:999px;font:600 11px/24px var(--sans);color:var(--mute);transition:background .15s,color .15s}
 #lang::before{content:"KO"}#lang::after{content:"EN"}
 :root[lang="ko"] #lang::before,:root[lang="en"] #lang::after{background:var(--chip);color:var(--ink)}
 #lang:hover::before,#lang:hover::after{color:var(--ink)}
-.icon-btn{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:999px;background:none;color:var(--faint);transition:background .15s,color .15s}
+.icon-btn{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:999px;background:none;color:var(--mute);transition:background .15s,color .15s}
 .icon-btn:hover{background:var(--hover);color:var(--ink)}
 .icon-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 /* 모드 버튼: 지금 모드의 반대 아이콘 */
@@ -86,10 +86,10 @@ aside h2{display:flex;align-items:center;justify-content:space-between;margin-bo
 .field{display:block;padding:10px 0 2px}
 .field span{display:block;font-size:12px;color:var(--mute)}
 .rule{height:18px}
-aside input{width:100%;padding:4px 0 6px;border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent;
+aside input{width:100%;padding:4px 0 6px;border:0;border-bottom:1px solid var(--mute);border-radius:0;background:transparent;
   font:600 18px/1.3 var(--num);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;transition:border-color .15s}
-aside input:hover{border-color:var(--mute)}
-aside input::placeholder{font-size:13px;font-weight:400;color:var(--faint)}
+aside input:hover{border-color:var(--ink)}
+aside input::placeholder{font-size:13px;font-weight:400;color:var(--mute)}
 aside input:focus{outline:0;border-bottom:2px solid var(--accent);padding-bottom:5px}
 /* 급여 가리기: 입력은 ●, 급여를 알 수 있는 계산 금액은 흐림 */
 body.masked .secret{-webkit-text-security:disc;letter-spacing:.1em}
@@ -114,7 +114,7 @@ main{display:flex;flex-direction:column;min-height:0}
 .bar:has(#prog[style*="width: 0%"]){height:2px;margin-top:22px;border-radius:0;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 11px)}
 /* 계산 과정: 원할 때만 펼침 */
 .calc{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
-#calcBtn{padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--faint)}
+#calcBtn{padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--mute)}
 #calcBtn:hover{color:var(--ink)}
 #calcBtn::after{content:"▾";margin-left:4px;display:inline-block;transition:transform .15s}
 #calcBtn[aria-expanded="true"]::after{transform:rotate(180deg)}
@@ -135,7 +135,7 @@ main{display:flex;flex-direction:column;min-height:0}
 /* 날짜 칸: 직접 적기(칸을 벗어나면 YYYY-MM-DD로 정리) + 달력 버튼 */
 .datef{display:inline-flex;align-items:center;gap:2px}
 input.date{width:96px;height:28px;padding:0 6px;border:0;border-radius:4px;background:transparent;font:500 13px var(--num);color:var(--ink);font-variant-numeric:tabular-nums}
-input.date::placeholder{color:var(--faint)}
+input.date::placeholder{color:var(--mute)}
 input.date:hover{background:var(--hover)}
 input.date:focus{outline:0;background:var(--surface);box-shadow:inset 0 -2px 0 var(--accent)}
 input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
@@ -146,9 +146,9 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 #cal[hidden]{display:none}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:700;font-variant-numeric:tabular-nums}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
-.cal-grid .wk{padding:4px 0;font-size:11px;color:var(--faint);text-align:center}
+.cal-grid .wk{padding:4px 0;font-size:11px;color:var(--mute);text-align:center}
 .cal-grid button{height:30px;padding:0;border:0;border-radius:8px;background:none;font:500 13px var(--num);color:var(--ink);font-variant-numeric:tabular-nums}
-.cal-grid button.out{color:var(--faint)}
+.cal-grid button.out{color:var(--mute)}
 .cal-grid button:hover{background:var(--hover)}
 .cal-grid button.today{box-shadow:inset 0 0 0 1px var(--accent)}
 .cal-grid button[aria-selected="true"]{background:var(--accent);color:var(--surface)}
@@ -172,7 +172,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 #depSum{margin-top:10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 #depSum.ok{color:var(--ok)}#depSum.warn{color:var(--warn)}
 /* 모든 데이터 지우기 + 확인 창 */
-#clearAll{margin-top:36px;padding:4px 0;border:0;background:none;font-size:12px;color:var(--faint)}
+#clearAll{margin-top:36px;padding:4px 0;border:0;background:none;font-size:12px;color:var(--mute)}
 #clearAll:hover{color:var(--warn);text-decoration:underline}
 .modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,0,0,.4)}
 .modal[hidden]{display:none}
@@ -184,6 +184,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 .dlg-btns button:hover{background:var(--hover)}
 #cfOk{border-color:var(--warn);background:var(--warn);color:#fff}
 #cfOk:hover{background:var(--warn);filter:brightness(1.08)}
+:root[data-theme="dark"] #cfOk{color:var(--sheet)} /* 밝은 주황 위 흰 글자는 안 읽힘 */
 .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding:10px 38px 0 2px;
   border-top:3px double var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 #vol{font:700 20px var(--num)}
@@ -194,7 +195,12 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 .dlg p.warn{color:var(--warn)}
 
 @media(max-width:760px){
-  .app{height:auto;display:block}
+  /* 폰: 결과 → 입력 → 장부 순서 (main 을 풀어 그 안의 결과·장부를 앞뒤로 배치) */
+  .app{height:auto;display:flex;flex-direction:column}
+  main{display:contents}
+  .hero{order:1}
+  aside{order:2}
+  .ledger{order:3}
   .bar-top{padding:12px 16px;flex-wrap:wrap}
   aside{border-right:0;padding:20px 16px}
   .hero{grid-template-columns:1fr;padding:24px 16px;gap:16px}
@@ -207,6 +213,13 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
   .dep{grid-template-columns:auto 12px auto minmax(0,1fr) 28px;height:auto;padding:4px 0}
   .dep>input[inputmode]{grid-row:2;grid-column:1/5}
   .dep>.del{grid-row:1/3;grid-column:5}
+  /* 손가락 터치 영역 44px 이상 (보이는 크기는 그대로) */
+  .icon-btn{position:relative}
+  .icon-btn::after{content:"";position:absolute;inset:-8px}
+  .cal-btn.icon-btn::after{inset:-10px}
+  #lang{height:44px}
+  #calcBtn{min-height:44px}
+  #clearAll{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -369,6 +382,7 @@ const TEXT = {
     vol: '납부 기록', date: '납부일', payN: n => `${n}차`, addPay: '납부 추가', del: '삭제', total: '합계', saved: '저장됨', failed: '저장 실패',
     dep: '준비금 (예금)', addDep: '예금 추가', from: '가입일', to: '만기일', amt: '금액',
     enough: '충분', short: '부족', reserve: '준비금', toPay: '남은 낼 금액',
+    badDate: '날짜 형식이 맞지 않아요. 예: 2026-12-01',
     today: '오늘', cal: '달력 열기', prevM: '이전 달', nextM: '다음 달',
     wk: ['일', '월', '화', '수', '목', '금', '토'], month: (y, m) => `${y}년 ${m}월`,
     clearAll: '모든 데이터 지우기', clearTitle: '모든 데이터를 지울까요?', cancel: '취소', clearOk: '모두 지우기',
@@ -391,6 +405,7 @@ const TEXT = {
     vol: 'Payments', date: 'Paid on', payN: n => `#${n}`, addPay: 'Add payment', del: 'Remove', total: 'Total', saved: 'Saved', failed: 'Save failed',
     dep: 'Savings set aside', addDep: 'Add deposit', from: 'Start', to: 'Maturity', amt: 'Amount',
     enough: 'Enough', short: 'Short', reserve: 'Set aside', toPay: 'left to pay',
+    badDate: 'Invalid date. Example: 2026-12-01',
     today: 'Today', cal: 'Open calendar', prevM: 'Previous month', nextM: 'Next month',
     wk: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
     month: (y, m) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`,
@@ -617,7 +632,7 @@ function moveCal(days, months = 0) {
 }
 function pickDate(v) {
   calInput.value = v;
-  calInput.classList.remove('invalid');
+  markDate(calInput, false);
   closeCal(true);
   calc(); save();
 }
@@ -639,12 +654,19 @@ document.addEventListener('click', e => {
 });
 document.querySelector('.ledger').addEventListener('scroll', () => closeCal());
 addEventListener('resize', () => closeCal());
-// 직접 적은 날짜: 칸을 벗어나면 정리, 잘못된 날짜는 주황 밑줄
+// 잘못된 날짜: 주황 밑줄 + 글로 알림(브라우저 기본 말풍선) + 화면 읽기용 aria-invalid
+function markDate(el, bad) {
+  el.classList.toggle('invalid', bad);
+  el.setAttribute('aria-invalid', String(bad));
+  el.setCustomValidity(bad ? t('badDate') : '');
+  if (bad) el.reportValidity();
+}
+// 직접 적은 날짜: 칸을 벗어나면 정리
 document.addEventListener('change', e => {
   const el = e.target;
   if (!el.matches('.date')) return;
   const v = parseDate(el.value);
-  el.classList.toggle('invalid', !!el.value.trim() && !v);
+  markDate(el, !!el.value.trim() && !v);
   if (v) el.value = v;
   calc(); save();
 });
