@@ -1,6 +1,6 @@
 {
   "name": "loan-repay",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "",
   "scripts": {
     "test": "node --test"

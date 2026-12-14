@@ -54,6 +54,8 @@ svg.i{overflow:visible;width:16px;height:16px;fill:none;stroke:currentColor;stro
 #yearList [aria-selected="true"]{color:var(--accent)}
 .yadd{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
 .yadd button{justify-content:flex-start!important;color:var(--mute)}
+#delYear{color:var(--warn)}
+#delYear[hidden]{display:none}
 #status{font-size:12px;color:var(--mute);padding:0 4px}
 #status.warn{color:var(--warn)}
 #retry{min-height:44px;padding:0 4px;border:0;background:none;font-size:12px;font-weight:600;text-decoration:underline}
@@ -203,7 +205,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
       </button>
       <div id="yearPop" hidden>
         <ul id="yearList" role="listbox" aria-label="연도"></ul>
-        <div class="yadd"><button id="newYear"></button><button id="prevYear"></button></div>
+        <div class="yadd"><button id="newYear"></button><button id="prevYear"></button><button id="delYear"></button></div>
       </div>
     </div>
     <span id="status" aria-live="polite"></span>
@@ -283,9 +285,9 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 <!-- 모든 데이터 지우기 확인 -->
 <div id="confirm" class="modal" hidden>
   <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfMsg">
-    <h3 id="cfTitle">모든 데이터를 지울까요?</h3>
-    <p id="cfMsg">모든 연도의 소득, 준비금, 납부 기록과 설정이 이 기기에서 지워져요. 되돌릴 수 없어요.</p>
-    <div class="dlg-btns"><button id="cfCancel">취소</button><button id="cfOk">모두 지우기</button></div>
+    <h3 id="cfTitle"></h3>
+    <p id="cfMsg"></p>
+    <div class="dlg-btns"><button id="cfCancel">취소</button><button id="cfOk"></button></div>
   </div>
 </div>
 
@@ -444,6 +446,8 @@ function show(y) {
   const ys = Object.keys(data.years).map(Number);
   $('newYear').innerHTML = `${ICON.plus}${Math.max(...ys) + 1}년 추가`;
   $('prevYear').innerHTML = `${ICON.plus}${Math.min(...ys) - 1}년 추가`;
+  $('delYear').innerHTML = `${ICON.x}${y}년 삭제`;
+  $('delYear').hidden = ys.length < 2; // 연도는 하나는 남김
   $('yearList').innerHTML = Object.keys(data.years).sort().map(k =>
     `<li><button role="option" aria-selected="${k === y}" data-y="${k}"><span>${k}년 소득</span>${k === y ? ICON.check : ''}</button></li>`).join('');
   calc();
@@ -660,15 +664,35 @@ $('settingsBtn').addEventListener('click', () => { setNote('upMsg', ''); showMod
 $('stClose').addEventListener('click', () => showModal('settings', false));
 $('theme').addEventListener('click', () => { data.theme = data.theme === 'dark' ? 'light' : 'dark'; applyView(); save(); });
 
-// 모든 데이터 지우기: 확인 창(기본 포커스는 취소) → 저장소 삭제 → 처음 상태로
-$('clearAll').addEventListener('click', () => { $('settings').hidden = true; showModal('confirm', true); });
-$('cfCancel').addEventListener('click', () => showModal('confirm', false));
+// 지우기 확인 창 (기본 포커스는 취소). 확인하면 act 실행, 닫으면 back 으로 포커스
+let confirmAct = null, confirmBack = null;
+function askConfirm(title, msg, ok, act, back) {
+  $('cfTitle').textContent = title; $('cfMsg').textContent = msg; $('cfOk').textContent = ok;
+  confirmAct = act; confirmBack = back;
+  showModal('confirm', true);
+}
+$('cfCancel').addEventListener('click', () => showModal('confirm', false, confirmBack));
+$('cfOk').addEventListener('click', () => { confirmAct(); showModal('confirm', false, confirmBack); });
+// 모든 데이터 지우기 → 저장소 삭제 → 처음 상태로
+$('clearAll').addEventListener('click', () => {
+  $('settings').hidden = true;
+  askConfirm('모든 데이터를 지울까요?', '모든 연도의 소득, 준비금, 납부 기록과 설정이 이 기기에서 지워져요. 되돌릴 수 없어요.', '모두 지우기', clearAll, $('settingsBtn'));
+});
+// 연도 삭제 → 바로 앞 연도(없으면 첫 연도)로
+$('delYear').addEventListener('click', () => {
+  toggleYears(false);
+  askConfirm(`${year}년을 삭제할까요?`, `${year}년 소득의 급여, 준비금, 납부 기록이 지워져요. 되돌릴 수 없어요.`, '삭제', () => {
+    delete data.years[year];
+    const ys = Object.keys(data.years).sort();
+    show(ys.filter(k => k < year).at(-1) || ys[0]); save();
+  }, $('yearBtn'));
+});
 $('confirm').addEventListener('keydown', e => {
   if (e.key !== 'Tab') return; // 버튼 두 개 안에서만 이동
   e.preventDefault();
   (document.activeElement === $('cfOk') ? $('cfCancel') : $('cfOk')).focus();
 });
-$('cfOk').addEventListener('click', () => {
+function clearAll() {
   clearTimeout(timer); // 남은 저장 예약이 지운 뒤 다시 쓰지 않게
   let ok = true;
   try { localStorage.removeItem(KEY); } catch { ok = false; }
@@ -681,8 +705,7 @@ $('cfOk').addEventListener('click', () => {
   }
   setStatus(ok ? '모두 지움' : '지우기 실패', !ok);
   $('retry').hidden = true;
-  showModal('confirm', false);
-});
+}
 
 // 앱 업데이트 (안드로이드 앱만): 공개 저장소 main 의 package.json 버전과 비교. APK 는 네이티브(ApkUpdaterPlugin)가 받아 설치 화면을 연다
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
