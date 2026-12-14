@@ -169,6 +169,14 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 .add{margin-top:12px;height:32px;padding:0 14px;border:1px dashed var(--edge);border-radius:999px;background:none;color:var(--mute);font-weight:600;transition:background .15s,color .15s,border-color .15s}
 .add::before{content:"+";margin-right:6px;font-weight:400}
 .add:hover{border-color:var(--faint);color:var(--ink);background:var(--hover)}
+/* 빈 화면: 아직 아무것도 안 적었으면 결과 대신 안내 + 급여 입력 버튼 */
+#emptyGo::before{content:none}
+.hero:not(.empty) #empty,.hero.empty>:not(#empty){display:none}
+#empty{grid-column:1/-1}
+#empty p{margin:0;font-size:15px;color:var(--mute)}
+/* 저장 실패 → 다시 시도 */
+#retry{padding:2px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink);text-decoration:underline}
+#retry[hidden]{display:none}
 #depSum{margin-top:10px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 #depSum.ok{color:var(--ok)}#depSum.warn{color:var(--warn)}
 /* 모든 데이터 지우기 + 확인 창 */
@@ -219,7 +227,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
   .cal-btn.icon-btn::after{inset:-10px}
   #lang{height:44px}
   #calcBtn{min-height:44px}
-  #clearAll{min-height:44px}
+  #clearAll,#retry{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -237,6 +245,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
       <ul id="yearList" role="listbox" hidden></ul>
     </div>
     <span id="status"></span>
+    <button id="retry" data-t="retry" hidden></button>
     <div class="prefs">
       <button id="lang"></button>
       <button id="settingsBtn" class="icon-btn" hidden>
@@ -270,6 +279,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
 
   <main>
     <section class="hero" aria-live="polite">
+      <div id="empty"><p data-t="emptyMsg"></p><button class="add" id="emptyGo" data-t="emptyGo"></button></div>
       <div><div class="lbl" data-t="mand"></div><div class="big"><span id="mand">0</span><span class="unit" data-t="won"></span></div>
         <div class="cap" id="capNote" hidden></div></div>
       <div class="side">
@@ -383,6 +393,7 @@ const TEXT = {
     dep: '준비금 (예금)', addDep: '예금 추가', from: '가입일', to: '만기일', amt: '금액',
     enough: '충분', short: '부족', reserve: '준비금', toPay: '남은 낼 금액',
     badDate: '날짜 형식이 맞지 않아요. 예: 2026-12-01',
+    emptyMsg: '급여와 상여금을 넣으면 의무상환액을 바로 계산해요.', emptyGo: '급여 입력하기', retry: '다시 시도',
     today: '오늘', cal: '달력 열기', prevM: '이전 달', nextM: '다음 달',
     wk: ['일', '월', '화', '수', '목', '금', '토'], month: (y, m) => `${y}년 ${m}월`,
     clearAll: '모든 데이터 지우기', clearTitle: '모든 데이터를 지울까요?', cancel: '취소', clearOk: '모두 지우기',
@@ -406,6 +417,7 @@ const TEXT = {
     dep: 'Savings set aside', addDep: 'Add deposit', from: 'Start', to: 'Maturity', amt: 'Amount',
     enough: 'Enough', short: 'Short', reserve: 'Set aside', toPay: 'left to pay',
     badDate: 'Invalid date. Example: 2026-12-01',
+    emptyMsg: 'Enter your salary and bonuses to see your mandatory repayment.', emptyGo: 'Enter salary', retry: 'Try again',
     today: 'Today', cal: 'Open calendar', prevM: 'Previous month', nextM: 'Next month',
     wk: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
     month: (y, m) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`,
@@ -494,6 +506,7 @@ function calc() {
   $('capNote').hidden = !capped;
   $('capNote').textContent = t('cap')(fmt(calcMand));
   const vol = payInputs().reduce((s, e) => s + toNum(e.value), 0);
+  document.querySelector('.hero').classList.toggle('empty', !gross && !vol);
   // 납부 일정: 1차 절반, 2차 나머지. 낸 돈은 1차부터 채움
   const total = Math.round(mand), h1 = Math.round(total / 2);
   [[h1, Math.min(vol, h1), 'd1'], [total - h1, Math.min(Math.max(0, vol - h1), total - h1), 'd2']].forEach(([amt, paid, d], i) => {
@@ -539,6 +552,7 @@ function save() {
     } catch { statusKey = 'failed'; }
     $('status').textContent = t(statusKey);
     $('status').className = statusKey === 'failed' ? 'warn' : '';
+    $('retry').hidden = statusKey !== 'failed';
   }, 300);
 }
 
@@ -774,6 +788,7 @@ $('cfOk').addEventListener('click', async () => {
   }
   statusKey = ok ? 'cleared' : 'clearFail';
   $('status').className = ok ? '' : 'warn';
+  $('retry').hidden = true;
   showConfirm(false);
   applyLang();
 });
@@ -833,6 +848,9 @@ for (const id of ['settings', 'update']) {
   $(id).addEventListener('click', e => { if (e.target === $(id)) showModal(id, false); });
   $(id).addEventListener('keydown', e => { if (e.key === 'Escape') showModal(id, false); });
 }
+
+$('emptyGo').addEventListener('click', () => byKey.sal.focus());
+$('retry').addEventListener('click', () => save());
 
 $('newYear').addEventListener('click', () => {
   const ny = String(Math.max(...Object.keys(data.years).map(Number)) + 1);
