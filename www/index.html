@@ -33,7 +33,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
 .app{max-width:520px;margin:0 auto;padding-bottom:calc(24px + var(--safe-bottom))}
-svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i{overflow:visible;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* 맨 위: 연도 + 상태 + 눈·설정 */
 .top{display:flex;align-items:center;gap:2px;padding:calc(10px + var(--safe-top)) 8px 8px 16px}
@@ -52,7 +52,8 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stro
   border:0;border-radius:8px;background:none;font-weight:600;text-align:left}
 #yearPop button:hover,#yearPop button:focus-visible{outline:0;background:var(--hover)}
 #yearList [aria-selected="true"]{color:var(--accent)}
-#newYear{justify-content:flex-start!important;border-top:1px solid var(--line)!important;border-radius:0 0 8px 8px!important;color:var(--mute)}
+.yadd{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.yadd button{justify-content:flex-start!important;color:var(--mute)}
 #status{font-size:12px;color:var(--mute);padding:0 4px}
 #status.warn{color:var(--warn)}
 #retry{min-height:44px;padding:0 4px;border:0;background:none;font-size:12px;font-weight:600;text-decoration:underline}
@@ -202,7 +203,7 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
       </button>
       <div id="yearPop" hidden>
         <ul id="yearList" role="listbox" aria-label="연도"></ul>
-        <button id="newYear"></button>
+        <div class="yadd"><button id="newYear"></button><button id="prevYear"></button></div>
       </div>
     </div>
     <span id="status" aria-live="polite"></span>
@@ -336,7 +337,6 @@ const ICON = {
 };
 $('addDep').innerHTML = ICON.plus + '예금 추가';
 $('addPay').innerHTML = ICON.plus + '납부 추가';
-$('newYear').innerHTML = ICON.plus + '새 연도';
 
 let data = { years: {}, last: '', theme: root.dataset.theme };
 let year = '';
@@ -441,6 +441,9 @@ function show(y) {
   renderDeps(v.dep || []);
   $('yearLbl').textContent = `${y}년 소득`;
   $('yearSub').textContent = `${+y + 1}년에 납부`;
+  const ys = Object.keys(data.years).map(Number);
+  $('newYear').innerHTML = `${ICON.plus}${Math.max(...ys) + 1}년 추가`;
+  $('prevYear').innerHTML = `${ICON.plus}${Math.min(...ys) - 1}년 추가`;
   $('yearList').innerHTML = Object.keys(data.years).sort().map(k =>
     `<li><button role="option" aria-selected="${k === y}" data-y="${k}"><span>${k}년 소득</span>${k === y ? ICON.check : ''}</button></li>`).join('');
   calc();
@@ -617,6 +620,14 @@ $('newYear').addEventListener('click', () => {
   toggleYears(false);
   show(ny); save();
   if (thrKind === 'temp') byKey.thr.focus(); // 고시 전이면 바로 고칠 수 있게
+});
+// 지난 연도: 가장 이른 연도의 전년을 빈 칸으로 (기준소득은 고시값이 있으면 자동)
+$('prevYear').addEventListener('click', () => {
+  const py = String(Math.min(...Object.keys(data.years).map(Number)) - 1);
+  data.years[py] = {};
+  toggleYears(false);
+  show(py); save();
+  byKey.sal.focus();
 });
 
 // 가림은 저장하지 않음: 열 때마다 가려진 상태로 시작
