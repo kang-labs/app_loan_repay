@@ -690,6 +690,7 @@ const VERSION_URL = 'https://raw.githubusercontent.com/kang-labs/app_loan_repay/
 const native = (m, o = {}) => Capacitor.nativePromise('ApkUpdater', m, o);
 const NOTE = {
   checking: '확인 중…', latest: '최신 버전이에요.', checkFail: '확인하지 못했어요. 인터넷 연결을 확인하세요.',
+  notFound: '업데이트 정보를 찾지 못했어요. 저장소가 공개인지 확인하세요.',
   downloading: '내려받는 중…', needPerm: '설정에서 이 앱의 "앱 설치 허용"을 켠 뒤 업데이트를 다시 누르세요.',
   dlFail: '내려받지 못했어요. 다시 시도하세요.',
 };
@@ -703,13 +704,13 @@ function isNewer(a, b) {
 // 안내 줄. 실패 안내는 주황
 function setNote(id, k) {
   $(id).textContent = NOTE[k] || '';
-  $(id).className = ['checkFail', 'needPerm', 'dlFail'].includes(k) ? 'warn' : '';
+  $(id).className = ['checkFail', 'notFound', 'needPerm', 'dlFail'].includes(k) ? 'warn' : '';
 }
 async function checkUpdate(manual) {
   if (manual) setNote('upMsg', 'checking');
   try {
     const r = await fetch(VERSION_URL, { cache: 'no-store' });
-    if (!r.ok) throw 0;
+    if (!r.ok) { if (manual) setNote('upMsg', 'notFound'); return; } // 서버는 답했지만 파일 없음 (비공개 저장소면 404)
     const { version } = await r.json();
     if (isNewer(version, appVer)) {
       newVer = version;
