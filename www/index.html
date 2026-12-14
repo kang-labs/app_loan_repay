@@ -85,6 +85,11 @@ h2{margin:0 0 10px;font-size:13px;font-weight:700;color:var(--ink)}
 aside h2{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
 .field{display:block;padding:10px 0 2px}
 .field span{display:block;font-size:12px;color:var(--mute)}
+/* 새 연도에 가져온 작년 금액: 고칠 때까지 '작년 금액' 표시 + 주황 밑줄 */
+.field>span{display:flex;align-items:center;gap:6px}
+.carry{display:none;padding:0 6px;border:1px solid var(--warn);border-radius:999px;background:var(--surface);font:600 11px/16px var(--sans);font-style:normal;color:var(--warn)}
+.field.carried .carry{display:inline-block}
+.field.carried input{border-bottom-color:var(--warn)}
 .rule{height:18px}
 aside input{width:100%;padding:4px 0 6px;border:0;border-bottom:1px solid var(--mute);border-radius:0;background:transparent;
   font:600 18px/1.3 var(--num);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;transition:border-color .15s}
@@ -266,9 +271,10 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
           <svg class="eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
         </button>
       </h2>
-      <label class="field"><span data-t="sal"></span><input class="secret" data-k="sal" data-m inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span data-t="b2"></span><input class="secret" data-k="b2" data-m inputmode="numeric" autocomplete="off"></label>
-      <label class="field"><span data-t="b8"></span><input class="secret" data-k="b8" data-m inputmode="numeric" autocomplete="off"></label>
+      <p class="cap" id="carryNote" data-t="carryNote" hidden></p>
+      <label class="field"><span><span data-t="sal"></span><em class="carry" data-t="carried"></em></span><input class="secret" data-k="sal" data-m inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span><span data-t="b2"></span><em class="carry" data-t="carried"></em></span><input class="secret" data-k="b2" data-m inputmode="numeric" autocomplete="off"></label>
+      <label class="field"><span><span data-t="b8"></span><em class="carry" data-t="carried"></em></span><input class="secret" data-k="b8" data-m inputmode="numeric" autocomplete="off"></label>
       <div class="rule"></div>
       <label class="field"><span data-t="thr"></span><input data-k="thr" data-m inputmode="numeric" autocomplete="off" aria-describedby="thrNote"></label>
       <div class="cap" id="thrNote"></div>
@@ -394,6 +400,7 @@ const TEXT = {
     dep: '준비금 (예금)', addDep: '예금 추가', from: '가입일', to: '만기일', amt: '금액',
     enough: '충분', short: '부족', reserve: '준비금', toPay: '남은 낼 금액',
     badDate: '날짜 형식이 맞지 않아요. 예: 2026-12-01',
+    carried: '작년 금액', carryNote: '작년 금액을 가져왔어요. 표시된 칸을 올해 금액으로 고쳐 주세요.',
     emptyMsg: '급여와 상여금을 넣으면 의무상환액을 바로 계산해요.', emptyGo: '급여 입력하기', retry: '다시 시도',
     today: '오늘', cal: '달력 열기', prevM: '이전 달', nextM: '다음 달',
     wk: ['일', '월', '화', '수', '목', '금', '토'], month: (y, m) => `${y}년 ${m}월`,
@@ -419,6 +426,7 @@ const TEXT = {
     dep: 'Savings set aside', addDep: 'Add deposit', from: 'Start', to: 'Maturity', amt: 'Amount',
     enough: 'Enough', short: 'Short', reserve: 'Set aside', toPay: 'left to pay',
     badDate: 'Invalid date. Example: 2026-12-01',
+    carried: 'Last year', carryNote: "Last year's amounts are filled in. Update the marked fields for this year.",
     emptyMsg: 'Enter your salary and bonuses to see your mandatory repayment.', emptyGo: 'Enter salary', retry: 'Try again',
     today: 'Today', cal: 'Open calendar', prevM: 'Previous month', nextM: 'Next month',
     wk: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
@@ -508,6 +516,7 @@ function calc() {
   $('thrV').textContent = fmt(num('thr'));
   $('thrNote').textContent = THR[year] ? t('thrOff')(year) : byKey.thr.dataset.set ? t('thrMine') : THR_EST[year] ? t('thrEst')(year) : t('thrTemp');
   $('capNote').hidden = !capped;
+  $('carryNote').hidden = !document.querySelector('.field.carried');
   $('capNote').textContent = t('cap')(fmt(calcMand));
   const vol = payInputs().reduce((s, e) => s + toNum(e.value), 0);
   document.querySelector('.hero').classList.toggle('empty', !gross && !vol);
@@ -544,6 +553,7 @@ function save() {
     ...Object.fromEntries(fields.map(e => [e.dataset.k, e.value])),
     d1: $('d1').value, d2: $('d2').value,
     thrSet: !!byKey.thr.dataset.set, // 기준소득을 직접 고쳤는지
+    carried: fields.filter(e => e.closest('.carried')).map(e => e.dataset.k), // 아직 안 고친 작년 금액
     pay: payRows().map(rowData),
     dep: depRows().map(rowData),
   };
@@ -564,7 +574,10 @@ function save() {
 function show(y) {
   year = y;
   const v = data.years[y] || {};
-  fields.forEach(e => e.value = v[e.dataset.k] ?? '');
+  fields.forEach(e => {
+    e.value = v[e.dataset.k] ?? '';
+    e.closest('.field').classList.toggle('carried', !!v.carried?.includes(e.dataset.k));
+  });
   // 기준소득: 고시된 해는 고정. 아니면 직접 넣은 값, 안 넣었으면 예상값 → 전년도 값을 임시로
   byKey.thr.readOnly = !!THR[y];
   byKey.thr.dataset.set = !THR[y] && v.thrSet ? '1' : '';
@@ -704,6 +717,7 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (!el.matches('input[inputmode]')) return; // 날짜 칸은 change에서 처리
   if (el === byKey.thr) el.dataset.set = '1';
+  el.closest('.field')?.classList.remove('carried'); // 고치면 작년 금액 표시 끔
   const tail = el.value.length - el.selectionStart; // 커서는 오른쪽 글자 수 기준 유지
   const d = el.value.replace(/\D/g, '');
   el.value = d ? Number(d).toLocaleString('en-US') : '';
@@ -862,7 +876,8 @@ $('retry').addEventListener('click', () => save());
 $('newYear').addEventListener('click', () => {
   const ny = String(Math.max(...Object.keys(data.years).map(Number)) + 1);
   const cur = data.years[year];
-  data.years[ny] = { sal: cur.sal, b2: cur.b2, b8: cur.b8 }; // 기준소득은 show()가 채움. 잔액·기한·준비금·납부 기록은 새로
+  // 급여·상여금은 작년 금액을 임시로 가져오고 '작년 금액' 표시. 기준소득은 show()가 채움. 잔액·기한·준비금·납부 기록은 새로
+  data.years[ny] = { sal: cur.sal, b2: cur.b2, b8: cur.b8, carried: ['sal', 'b2', 'b8'].filter(k => cur[k]) };
   show(ny); save();
   if (!THR[ny]) byKey.thr.focus(); // 고시 전이면 바로 고칠 수 있게
 });
