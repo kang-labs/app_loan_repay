@@ -13,7 +13,7 @@ fs.mkdirSync('dist', { recursive: true });
 fs.writeFileSync('sea-config.json', JSON.stringify({
   main: 'main.js',
   output: 'sea-prep.blob',
-  assets: { 'index.html': 'index.html', 'icon.svg': 'icon.svg' },
+  assets: { 'index.html': 'www/index.html', 'icon.svg': 'www/icon.svg' }, // www = 안드로이드 앱과 같이 씀
   disableExperimentalSEAWarning: true,
 }));
 run('node --experimental-sea-config sea-config.json');

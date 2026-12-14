@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>학자금 의무상환액</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script>
@@ -193,7 +193,15 @@ input.date.invalid{color:var(--warn);box-shadow:inset 0 -2px 0 var(--warn)}
   .bar-top{padding:12px 16px;flex-wrap:wrap}
   aside{border-right:0;padding:20px 16px}
   .hero{grid-template-columns:1fr;padding:24px 16px;gap:16px}
-  .ledger{margin:0 16px;overflow:visible}
+  .ledger{margin:0 16px;overflow:visible;padding-bottom:calc(24px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))}
+  /* 안드로이드 앱: 상태바 높이만큼 내림 */
+  .bar-top{padding-top:calc(12px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))}
+  /* 납부 일정 카드는 세로로 */
+  .sched{grid-template-columns:minmax(0,1fr)}
+  /* 준비금: 날짜 두 개 아래 줄에 금액 */
+  .dep{grid-template-columns:auto 12px auto minmax(0,1fr) 28px;height:auto;padding:4px 0}
+  .dep>input[inputmode]{grid-row:2;grid-column:1/5}
+  .dep>.del{grid-row:1/3;grid-column:5}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -308,7 +316,10 @@ function earnedIncomeDeduction(g) {
   return Math.min(d, 2e7);
 }
 const RATE = 0.2; // 상환율 20% 고정
-setInterval(() => fetch('/ping').catch(() => {}), 3000);
+// PC exe 서버(127.0.0.1)면 PC 파일에, 안드로이드 앱이면 앱 안 저장소(localStorage)에 저장
+const LOCAL = location.hostname !== '127.0.0.1';
+const KEY = 'loan-repay';
+if (!LOCAL) setInterval(() => fetch('/ping').catch(() => {}), 3000);
 
 // 화면(작업영역)보다 창이 크면 줄이고 가운데로
 if (outerHeight > screen.availHeight || outerWidth > screen.availWidth) {
@@ -462,8 +473,8 @@ function save() {
   clearTimeout(timer);
   timer = setTimeout(async () => {
     try {
-      const r = await fetch('/data', { method: 'POST', body: JSON.stringify(data) });
-      if (!r.ok) throw 0;
+      if (LOCAL) localStorage.setItem(KEY, JSON.stringify(data));
+      else if (!(await fetch('/data', { method: 'POST', body: JSON.stringify(data) })).ok) throw 0;
       statusKey = 'saved';
     } catch { statusKey = 'failed'; }
     $('status').textContent = t(statusKey);
@@ -669,7 +680,10 @@ $('confirm').addEventListener('keydown', e => {
 $('cfOk').addEventListener('click', async () => {
   clearTimeout(timer); // 남은 저장 예약이 지운 뒤 다시 쓰지 않게
   let ok = false;
-  try { ok = (await fetch('/data', { method: 'DELETE' })).ok; } catch {}
+  try {
+    if (LOCAL) { localStorage.removeItem(KEY); ok = true; }
+    else ok = (await fetch('/data', { method: 'DELETE' })).ok;
+  } catch {}
   if (ok) {
     data = { years: {}, last: '', lang: 'ko', theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' };
     year = String(new Date().getFullYear());
@@ -693,7 +707,7 @@ $('newYear').addEventListener('click', () => {
 
 (async () => {
   try {
-    const d = await (await fetch('/data')).json();
+    const d = LOCAL ? JSON.parse(localStorage.getItem(KEY) || '{}') : await (await fetch('/data')).json();
     if (d.years) data = { ...data, ...d };
   } catch {}
   const y = data.last || String(new Date().getFullYear());

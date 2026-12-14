@@ -17,7 +17,7 @@ const LOG = path.join(os.tmpdir(), 'loan-repay.log');
 const log = (m) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${m}\n`); } catch {} };
 process.on('uncaughtException', (e) => { log(e.stack || e); process.exit(1); });
 
-const asset = (name) => isSea ? sea.getAsset(name, 'utf8') : fs.readFileSync(path.join(__dirname, name), 'utf8');
+const asset = (name) => isSea ? sea.getAsset(name, 'utf8') : fs.readFileSync(path.join(__dirname, 'www', name), 'utf8');
 const html = asset('index.html');
 const icon = asset('icon.svg');
 
