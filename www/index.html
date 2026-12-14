@@ -708,7 +708,17 @@ $('yearList').addEventListener('focusout', e => { if (!e.relatedTarget?.closest(
 $('lang').addEventListener('click', () => { data.lang = data.lang === 'ko' ? 'en' : 'ko'; applyLang(); save(); });
 $('theme').addEventListener('click', () => { data.theme = data.theme === 'dark' ? 'light' : 'dark'; applyLang(); save(); });
 // 가림은 저장하지 않음: 열 때마다 가려진 상태로 시작
-$('eye').addEventListener('click', () => { document.body.classList.toggle('masked'); applyLang(); });
+$('eye').addEventListener('click', async () => {
+  // 안드로이드 앱: 금액을 보이려면 지문·얼굴(또는 화면 잠금) 확인. 취소하면 그대로 가림
+  if (NATIVE && document.body.classList.contains('masked')) {
+    try { await Capacitor.nativePromise('Auth', 'unlock', { title: t('show') }); } catch { return; }
+  }
+  document.body.classList.toggle('masked'); applyLang();
+});
+// 안드로이드 앱: 앱을 벗어나면 다시 가림
+document.addEventListener('visibilitychange', () => {
+  if (NATIVE && document.hidden) { document.body.classList.add('masked'); applyLang(); }
+});
 $('calcBtn').addEventListener('click', () => { data.showCalc = !data.showCalc; applyLang(); save(); });
 
 // 모든 데이터 지우기: 확인 창 → 서버에서 파일 삭제 → 화면을 처음 상태로
